@@ -32,6 +32,36 @@ export const createEvent = mutation({
   },
 });
 
+// Update an event's details (organizer only). The slug stays the same so
+// shared links keep working.
+export const updateEvent = mutation({
+  args: { eventId: v.id("events"), ...eventInputFields },
+  handler: async (ctx, { eventId, ...args }) => {
+    const user = await requireUser(ctx);
+
+    const event = await ctx.db.get(eventId);
+    if (!event) throw new ConvexError("Event not found");
+    if (event.organizerId !== user._id) {
+      throw new ConvexError("You are not authorized to edit this event");
+    }
+
+    const input = validateEventInput(args, {
+      // An event that has already started may keep its start time.
+      allowPastStart: args.startDate === event.startDate,
+    });
+
+    if (input.capacity < event.registrationCount) {
+      throw new ConvexError(
+        `Capacity can't be lower than the ${event.registrationCount} people already registered`
+      );
+    }
+
+    // Optional fields left blank are undefined, which patch removes.
+    await ctx.db.patch(eventId, { ...input, updatedAt: Date.now() });
+    return eventId;
+  },
+});
+
 // Get event by slug
 export const getEventBySlug = query({
   args: { slug: v.string() },

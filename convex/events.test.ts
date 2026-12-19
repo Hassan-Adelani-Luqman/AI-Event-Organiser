@@ -52,6 +52,52 @@ describe("createEvent", () => {
   });
 });
 
+describe("updateEvent", () => {
+  test("lets the organizer edit details and clear optional fields", async () => {
+    const { t, asOrganizer } = await setup();
+    const input = makeEventInput(Date.now(), { address: "KG 7 Ave" });
+    const eventId = await asOrganizer.mutation(api.events.createEvent, input);
+    const before = await t.run((ctx) => ctx.db.get(eventId));
+
+    await asOrganizer.mutation(api.events.updateEvent, {
+      eventId,
+      ...input,
+      title: "Kigali Tech Meetup: Spring Edition",
+      address: "",
+    });
+
+    const after = await t.run((ctx) => ctx.db.get(eventId));
+    expect(after?.title).toBe("Kigali Tech Meetup: Spring Edition");
+    expect(after?.address).toBeUndefined();
+    expect(after?.slug).toBe(before?.slug);
+  });
+
+  test("rejects other users", async () => {
+    const { asOrganizer, asStranger } = await setup();
+    const input = makeEventInput(Date.now());
+    const eventId = await asOrganizer.mutation(api.events.createEvent, input);
+
+    await expect(
+      asStranger.mutation(api.events.updateEvent, { eventId, ...input })
+    ).rejects.toThrow(/not authorized/);
+  });
+
+  test("won't drop capacity below the people already registered", async () => {
+    const { t, asOrganizer } = await setup();
+    const input = makeEventInput(Date.now());
+    const eventId = await asOrganizer.mutation(api.events.createEvent, input);
+    await t.run((ctx) => ctx.db.patch(eventId, { registrationCount: 10 }));
+
+    await expect(
+      asOrganizer.mutation(api.events.updateEvent, {
+        eventId,
+        ...input,
+        capacity: 5,
+      })
+    ).rejects.toThrow(/10 people already registered/);
+  });
+});
+
 describe("getMyEvents", () => {
   test("is empty when signed out", async () => {
     const { t } = await setup();
