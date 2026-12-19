@@ -7,6 +7,7 @@ import type {
 } from "convex/server";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 
 function toError(err: unknown): Error {
   return err instanceof Error ? err : new Error(String(err));
@@ -73,8 +74,8 @@ export const useConvexMutation = <
     } catch (err) {
       const error = toError(err);
       setError(error);
-      toast.error(error.message);
-      throw error;
+      toast.error(getErrorMessage(err, "Something went wrong"));
+      throw err;
     } finally {
       setIsLoading(false);
     }
