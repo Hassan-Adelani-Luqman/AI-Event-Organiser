@@ -35,9 +35,8 @@ import {
 } from "@/components/ui/select";
 
 import UnsplashImagePicker from "@/components/unsplash-image-picker";
-import AIEventCreator, {
-  type GeneratedEvent,
-} from "./_components/ai-event-creator";
+import AIEventCreator from "./_components/ai-event-creator";
+import type { GeneratedEvent } from "@/convex/lib/aiEvent";
 import { CATEGORIES } from "@/lib/data";
 import Image from "next/image";
 
@@ -175,8 +174,11 @@ export default function CreateEventPage() {
   const handleAIGenerate = (generatedData: GeneratedEvent) => {
     setValue("title", generatedData.title);
     setValue("description", generatedData.description);
-    setValue("category", generatedData.category);
-    setValue("capacity", generatedData.suggestedCapacity);
+    // The server leaves out suggestions that weren't valid
+    if (generatedData.category) setValue("category", generatedData.category);
+    if (generatedData.suggestedCapacity) {
+      setValue("capacity", generatedData.suggestedCapacity);
+    }
     setValue("ticketType", generatedData.suggestedTicketType);
     toast.success("Event details filled! Customize as needed.");
   };

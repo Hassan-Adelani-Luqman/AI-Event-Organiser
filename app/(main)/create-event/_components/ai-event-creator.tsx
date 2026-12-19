@@ -13,14 +13,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-
-export type GeneratedEvent = {
-  title: string;
-  description: string;
-  category: string;
-  suggestedCapacity: number;
-  suggestedTicketType: "free" | "paid";
-};
+import { useAction } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import type { GeneratedEvent } from "@/convex/lib/aiEvent";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function AIEventCreator({
   onEventGenerated,
@@ -30,6 +26,7 @@ export default function AIEventCreator({
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
+  const generateEventDetails = useAction(api.ai.generateEventDetails);
 
   const generateEvent = async () => {
     if (!prompt.trim()) {
@@ -39,20 +36,15 @@ export default function AIEventCreator({
 
     setLoading(true);
     try {
-      const response = await fetch("/api/generate-event", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
-      });
-
-      const data = await response.json();
+      const data = await generateEventDetails({ prompt });
       onEventGenerated(data);
       toast.success("Event details generated! Review and customize below.");
       setIsOpen(false);
       setPrompt("");
     } catch (error) {
-      toast.error("Failed to generate event. Please try again.");
-      console.error(error);
+      toast.error(
+        getErrorMessage(error, "Failed to generate event. Please try again.")
+      );
     } finally {
       setLoading(false);
     }
