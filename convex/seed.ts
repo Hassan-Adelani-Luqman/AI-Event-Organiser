@@ -1,7 +1,25 @@
 import { internalMutation } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+
+type SampleEvent = Pick<
+  Doc<"events">,
+  | "title"
+  | "description"
+  | "category"
+  | "tags"
+  | "city"
+  | "state"
+  | "venue"
+  | "address"
+  | "capacity"
+  | "ticketType"
+  | "ticketPrice"
+  | "coverImage"
+  | "themeColor"
+>;
 
 // Sample events data with Unsplash images
-const SAMPLE_EVENTS = [
+const SAMPLE_EVENTS: SampleEvent[] = [
   {
     title: "React 19 Workshop: Master the New Features",
     description: `Join us for an intensive hands-on workshop diving deep into React 19's revolutionary features! 
@@ -635,18 +653,18 @@ function getRandomFutureDate(minDays = 7, maxDays = 90) {
   return now + randomDays * 24 * 60 * 60 * 1000;
 }
 
-function getEventEndTime(startTime) {
+function getEventEndTime(startTime: number) {
   const durationHours = Math.floor(Math.random() * 3) + 2;
   return startTime + durationHours * 60 * 60 * 1000;
 }
 
-function generateSlug(title) {
+function generateSlug(title: string) {
   return (
     title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "") +
-    `-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
+    `-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   );
 }
 
@@ -676,6 +694,9 @@ export const run = internalMutation({
       });
       organizer = await ctx.db.get(organizerId);
     }
+    if (!organizer) {
+      throw new Error("Could not create the seed organizer");
+    }
 
     const createdEvents = [];
 
@@ -694,14 +715,14 @@ export const run = internalMutation({
         startDate,
         endDate,
         timezone: "Asia/Kolkata",
-        locationType: "physical",
+        locationType: "physical" as const,
         country: "India",
         registrationCount,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
 
-      const eventId = await ctx.db.insert("events", event);
+      await ctx.db.insert("events", event);
       createdEvents.push(eventData.title);
     }
 

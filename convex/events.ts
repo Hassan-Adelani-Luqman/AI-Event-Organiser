@@ -47,7 +47,8 @@ export const createEvent = mutation({
 
       return eventId;
     } catch (error) {
-      throw new Error(`Failed to create event: ${error.message}`);
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to create event: ${message}`);
     }
   },
 });

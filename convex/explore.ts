@@ -42,13 +42,11 @@ export const getEventsByLocation = query({
 
     // Filter by city or state
     if (args.city) {
-      events = events.filter(
-        (e) => e.city.toLowerCase() === args.city.toLowerCase()
-      );
+      const city = args.city.toLowerCase();
+      events = events.filter((e) => e.city.toLowerCase() === city);
     } else if (args.state) {
-      events = events.filter(
-        (e) => e.state?.toLowerCase() === args.state.toLowerCase()
-      );
+      const state = args.state.toLowerCase();
+      events = events.filter((e) => e.state?.toLowerCase() === state);
     }
 
     return events.slice(0, args.limit ?? 4);
@@ -106,7 +104,7 @@ export const getCategoryCounts = query({
       .collect();
 
     // Count events by category
-    const counts = {};
+    const counts: Record<string, number> = {};
     events.forEach((event) => {
       counts[event.category] = (counts[event.category] || 0) + 1;
     });

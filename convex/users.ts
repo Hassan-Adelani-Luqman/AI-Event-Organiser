@@ -1,6 +1,7 @@
 import { getCurrentUser as loadCurrentUser, requireUser } from "./lib/auth";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 
 // Store or update user from Clerk
 export const store = mutation({
@@ -21,7 +22,7 @@ export const store = mutation({
 
     if (user !== null) {
       // If we've seen this identity before but details changed, update them
-      const updates = {};
+      const updates: Partial<Doc<"users">> = {};
       if (user.name !== identity.name) {
         updates.name = identity.name ?? "Anonymous";
       }
