@@ -1,4 +1,4 @@
-import { internal } from "./_generated/api";
+import { getCurrentUser as loadCurrentUser, requireUser } from "./lib/auth";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
@@ -62,13 +62,7 @@ export const getCurrentUser = query({
       return null;
     }
 
-    // 🔹 Lookup by tokenIdentifier
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_token", (q) =>
-        q.eq("tokenIdentifier", identity.tokenIdentifier)
-      )
-      .unique();
+    const user = await loadCurrentUser(ctx);
 
     if (!user) {
       throw new Error("User not found");
@@ -89,7 +83,7 @@ export const completeOnboarding = mutation({
     interests: v.array(v.string()), // Min 3 categories
   },
   handler: async (ctx, args) => {
-    const user = await ctx.runQuery(internal.users.getCurrentUser);
+    const user = await requireUser(ctx);
 
     await ctx.db.patch(user._id, {
       location: args.location,
