@@ -1,0 +1,41 @@
+import { convexTest } from "convex-test";
+import { describe, expect, test } from "vitest";
+import { api } from "./_generated/api";
+import schema from "./schema";
+import { modules } from "./test.setup";
+
+const alice = { name: "Alice", email: "alice@example.com", subject: "alice" };
+
+describe("users", () => {
+  test("getCurrentUser returns null when signed out", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.query(api.users.getCurrentUser, {})).toBeNull();
+  });
+
+  test("store creates the user once and keeps their details in sync", async () => {
+    const t = convexTest(schema, modules);
+    const asAlice = t.withIdentity(alice);
+
+    const firstId = await asAlice.mutation(api.users.store, {});
+    const secondId = await asAlice.mutation(api.users.store, {});
+    expect(secondId).toEqual(firstId);
+
+    const user = await asAlice.query(api.users.getCurrentUser, {});
+    expect(user).toMatchObject({
+      name: "Alice",
+      email: "alice@example.com",
+      hasCompletedOnboarding: false,
+    });
+
+    await t
+      .withIdentity({ ...alice, name: "Alice B." })
+      .mutation(api.users.store, {});
+    const renamed = await asAlice.query(api.users.getCurrentUser, {});
+    expect(renamed?.name).toBe("Alice B.");
+  });
+
+  test("store requires authentication", async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.mutation(api.users.store, {})).rejects.toThrow();
+  });
+});
