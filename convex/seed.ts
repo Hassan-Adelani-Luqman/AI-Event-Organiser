@@ -668,19 +668,25 @@ function generateSlug(title: string) {
   );
 }
 
-// RUN THIS DIRECTLY FROM CONVEX DASHBOARD
-// Go to Dashboard > Functions > seed:run > Run
+const SEED_ORGANIZER_TOKEN = "seed|organizer";
+
+// Seed sample events under a dedicated organizer (never a real user).
+// Run with: npx convex run seed:run
 export const run = internalMutation({
+  args: {},
   handler: async (ctx) => {
-    // First, get or create a default organizer user
-    let organizer = await ctx.db.query("users").first();
+    let organizer = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) =>
+        q.eq("tokenIdentifier", SEED_ORGANIZER_TOKEN)
+      )
+      .unique();
 
     if (!organizer) {
-      // Create a default organizer if no users exist
       const organizerId = await ctx.db.insert("users", {
-        email: "organizer@eventhub.com",
-        tokenIdentifier: "seed-user-token",
-        name: "EventHub Team",
+        email: "organizer@example.com",
+        tokenIdentifier: SEED_ORGANIZER_TOKEN,
+        name: "Spott Team",
         hasCompletedOnboarding: true,
         location: {
           city: "Bangalore",
@@ -697,8 +703,6 @@ export const run = internalMutation({
       throw new Error("Could not create the seed organizer");
     }
 
-    const createdEvents = [];
-
     for (const eventData of SAMPLE_EVENTS) {
       const startDate = getRandomFutureDate();
       const endDate = getEventEndTime(startDate);
@@ -706,7 +710,7 @@ export const run = internalMutation({
         Math.random() * eventData.capacity * 0.7
       );
 
-      const event = {
+      await ctx.db.insert("events", {
         ...eventData,
         slug: generateSlug(eventData.title),
         organizerId: organizer._id,
@@ -719,42 +723,29 @@ export const run = internalMutation({
         registrationCount,
         createdAt: Date.now(),
         updatedAt: Date.now(),
-      };
-
-      await ctx.db.insert("events", event);
-      createdEvents.push(eventData.title);
+      });
     }
 
-    console.log(`✅ Successfully seeded ${createdEvents.length} events!`);
-    return {
-      success: true,
-      count: createdEvents.length,
-      events: createdEvents,
-    };
+    return { count: SAMPLE_EVENTS.length };
   },
 });
 
-// Optional: Clear all events
+// Delete every document in every table. For resetting a dev deployment
+// (for example before a schema change). Run with: npx convex run seed:clear
 export const clear = internalMutation({
+  args: {},
   handler: async (ctx) => {
-    const events = await ctx.db.query("events").collect();
-    let count = 0;
+    const tables = ["registrations", "events", "users", "rateLimits"] as const;
+    const deleted: Record<string, number> = {};
 
-    for (const event of events) {
-      const regs = await ctx.db
-        .query("registrations")
-        .withIndex("by_event", (q) => q.eq("eventId", event._id))
-        .collect();
-
-      for (const reg of regs) {
-        await ctx.db.delete(reg._id);
+    for (const table of tables) {
+      const docs = await ctx.db.query(table).collect();
+      for (const doc of docs) {
+        await ctx.db.delete(doc._id);
       }
-
-      await ctx.db.delete(event._id);
-      count++;
+      deleted[table] = docs.length;
     }
 
-    console.log(`🗑️ Cleared ${count} events`);
-    return { success: true, deleted: count };
+    return deleted;
   },
 });
