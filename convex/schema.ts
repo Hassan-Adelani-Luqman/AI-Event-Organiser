@@ -73,10 +73,14 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_organizer", ["organizerId"])
-    .index("by_category", ["category"])
-    .index("by_start_date", ["startDate"])
     .index("by_slug", ["slug"])
-    .searchIndex("search_title", { searchField: "title" }),
+    // "Open" events (not ended yet) are found by a range on endDate.
+    .index("by_end_date", ["endDate"])
+    .index("by_category_end", ["category", "endDate"])
+    .searchIndex("search_title", {
+      searchField: "title",
+      filterFields: ["category"],
+    }),
 
   // Registrations/Tickets
   registrations: defineTable({

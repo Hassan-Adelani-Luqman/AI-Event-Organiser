@@ -23,6 +23,8 @@ import { CATEGORIES } from "@/lib/data";
 import Autoplay from "embla-carousel-autoplay";
 import EventCard from "@/components/event-card";
 
+const FEATURED_COUNT = 3;
+
 export default function ExplorePage() {
   const router = useRouter();
   const [autoplay] = useState(() =>
@@ -35,7 +37,7 @@ export default function ExplorePage() {
   // Fetch events
   const { data: featuredEvents, isLoading: loadingFeatured } = useConvexQuery(
     api.explore.getFeaturedEvents,
-    { limit: 3 }
+    { limit: FEATURED_COUNT }
   );
 
   const { data: localEvents, isLoading: loadingLocal } = useConvexQuery(
@@ -49,7 +51,8 @@ export default function ExplorePage() {
 
   const { data: popularEvents, isLoading: loadingPopular } = useConvexQuery(
     api.explore.getPopularEvents,
-    { limit: 6 }
+    // Continue after the featured carousel instead of repeating it
+    { limit: 6, offset: FEATURED_COUNT }
   );
 
   const { data: categoryCounts } = useConvexQuery(

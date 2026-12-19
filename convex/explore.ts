@@ -1,30 +1,50 @@
-import { query } from "./_generated/server";
 import { v } from "convex/values";
+import { query, type QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 
-// Get featured events (high registration count or recent)
+// How many upcoming events we read when ranking or counting in memory.
+// Keeps every explore query bounded however many events exist.
+const SCAN_LIMIT = 500;
+
+/** Events that haven't ended yet (so in-progress ones count), soonest first. */
+function openEvents(ctx: QueryCtx, now: number) {
+  return ctx.db
+    .query("events")
+    .withIndex("by_end_date", (q) => q.gte("endDate", now));
+}
+
+function byPopularity(a: Doc<"events">, b: Doc<"events">) {
+  return (
+    b.registrationCount - a.registrationCount || a.startDate - b.startDate
+  );
+}
+
+async function rankedByPopularity(ctx: QueryCtx) {
+  const events = await openEvents(ctx, Date.now()).take(SCAN_LIMIT);
+  return events.sort(byPopularity);
+}
+
+// The most popular open events, for the explore carousel
 export const getFeaturedEvents = query({
-  args: {
-    limit: v.optional(v.number()),
-  },
+  args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    const now = Date.now();
-    const events = await ctx.db
-      .query("events")
-      .withIndex("by_start_date")
-      .filter((q) => q.gte(q.field("startDate"), now))
-      .order("desc")
-      .collect();
-
-    // Sort by registration count for featured
-    const featured = events
-      .sort((a, b) => b.registrationCount - a.registrationCount)
-      .slice(0, args.limit ?? 3);
-
-    return featured;
+    const ranked = await rankedByPopularity(ctx);
+    return ranked.slice(0, args.limit ?? 3);
   },
 });
 
-// Get events by location (city/state)
+// Popular open events. Pass the number of featured events as `offset` so
+// this list continues where the carousel stops instead of repeating it.
+export const getPopularEvents = query({
+  args: { limit: v.optional(v.number()), offset: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const ranked = await rankedByPopularity(ctx);
+    const offset = args.offset ?? 0;
+    return ranked.slice(offset, offset + (args.limit ?? 6));
+  },
+});
+
+// Open events in a city (matching the state too when given)
 export const getEventsByLocation = query({
   args: {
     city: v.optional(v.string()),
@@ -32,83 +52,46 @@ export const getEventsByLocation = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const now = Date.now();
+    const city = args.city?.toLowerCase();
+    const state = args.state?.toLowerCase();
 
-    let events = await ctx.db
-      .query("events")
-      .withIndex("by_start_date")
-      .filter((q) => q.gte(q.field("startDate"), now))
-      .collect();
-
-    // Filter by city or state
-    if (args.city) {
-      const city = args.city.toLowerCase();
-      events = events.filter((e) => e.city.toLowerCase() === city);
-    } else if (args.state) {
-      const state = args.state.toLowerCase();
-      events = events.filter((e) => e.state?.toLowerCase() === state);
-    }
-
-    return events.slice(0, args.limit ?? 4);
+    const events = await openEvents(ctx, Date.now()).take(SCAN_LIMIT);
+    return events
+      .filter(
+        (e) =>
+          (!city || e.city.toLowerCase() === city) &&
+          (!state || e.state?.toLowerCase() === state)
+      )
+      .slice(0, args.limit ?? 4);
   },
 });
 
-// Get popular events (high registration count)
-export const getPopularEvents = query({
-  args: {
-    limit: v.optional(v.number()),
-  },
-  handler: async (ctx, args) => {
-    const now = Date.now();
-    const events = await ctx.db
-      .query("events")
-      .withIndex("by_start_date")
-      .filter((q) => q.gte(q.field("startDate"), now))
-      .collect();
-
-    // Sort by registration count
-    const popular = events
-      .sort((a, b) => b.registrationCount - a.registrationCount)
-      .slice(0, args.limit ?? 6);
-
-    return popular;
-  },
-});
-
-// Get events by category with pagination
+// Open events in a category, soonest first
 export const getEventsByCategory = query({
   args: {
     category: v.string(),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const now = Date.now();
-    const events = await ctx.db
+    return await ctx.db
       .query("events")
-      .withIndex("by_category", (q) => q.eq("category", args.category))
-      .filter((q) => q.gte(q.field("startDate"), now))
-      .collect();
-
-    return events.slice(0, args.limit ?? 12);
+      .withIndex("by_category_end", (q) =>
+        q.eq("category", args.category).gte("endDate", Date.now())
+      )
+      .take(args.limit ?? 12);
   },
 });
 
-// Get event counts by category
+// Number of open events in each category
 export const getCategoryCounts = query({
+  args: {},
   handler: async (ctx) => {
-    const now = Date.now();
-    const events = await ctx.db
-      .query("events")
-      .withIndex("by_start_date")
-      .filter((q) => q.gte(q.field("startDate"), now))
-      .collect();
+    const events = await openEvents(ctx, Date.now()).take(SCAN_LIMIT);
 
-    // Count events by category
     const counts: Record<string, number> = {};
-    events.forEach((event) => {
-      counts[event.category] = (counts[event.category] || 0) + 1;
-    });
-
+    for (const event of events) {
+      counts[event.category] = (counts[event.category] ?? 0) + 1;
+    }
     return counts;
   },
 });

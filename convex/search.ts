@@ -1,26 +1,28 @@
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 
-// Search events by title
+// Search open events by title, optionally within a category
 export const searchEvents = query({
   args: {
     query: v.string(),
+    category: v.optional(v.string()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    if (!args.query || args.query.trim().length < 2) {
+    const text = args.query.trim();
+    if (text.length < 2) {
       return [];
     }
+    const category = args.category;
 
-    const now = Date.now();
-
-    // Search by title
-    const searchResults = await ctx.db
+    return await ctx.db
       .query("events")
-      .withSearchIndex("search_title", (q) => q.search("title", args.query))
-      .filter((q) => q.gte(q.field("startDate"), now))
-      .take(args.limit ?? 5);
-
-    return searchResults;
+      .withSearchIndex("search_title", (q) =>
+        category
+          ? q.search("title", text).eq("category", category)
+          : q.search("title", text)
+      )
+      .filter((q) => q.gte(q.field("endDate"), Date.now()))
+      .take(Math.min(args.limit ?? 5, 50));
   },
 });
