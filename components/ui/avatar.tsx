@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 function Avatar({
   className,
   ...props
-}) {
+}: React.ComponentProps<typeof AvatarPrimitive.Root>) {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
@@ -20,7 +20,7 @@ function Avatar({
 function AvatarImage({
   className,
   ...props
-}) {
+}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
@@ -32,7 +32,7 @@ function AvatarImage({
 function AvatarFallback({
   className,
   ...props
-}) {
+}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
