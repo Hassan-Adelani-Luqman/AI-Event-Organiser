@@ -92,3 +92,59 @@ describe("cancelRegistration", () => {
     ).rejects.toThrow(/not authorized/);
   });
 });
+
+describe("checkInAttendee", () => {
+  async function ticket() {
+    const ctx = await setup();
+    const registrationId = await ctx.register();
+    const registration = await ctx.t.run((db) => db.db.get(registrationId));
+    return { ...ctx, registrationId, qrCode: registration!.qrCode };
+  }
+
+  test("checks in a confirmed ticket once", async () => {
+    const { asOrganizer, eventId, qrCode } = await ticket();
+    const first = await asOrganizer.mutation(api.registrations.checkInAttendee, {
+      eventId,
+      qrCode,
+    });
+    expect(first.success).toBe(true);
+
+    const second = await asOrganizer.mutation(api.registrations.checkInAttendee, {
+      eventId,
+      qrCode,
+    });
+    expect(second).toMatchObject({ success: false, message: "Already checked in" });
+  });
+
+  test("rejects a cancelled ticket", async () => {
+    const { asOrganizer, asAttendee, eventId, qrCode, registrationId } =
+      await ticket();
+    await asAttendee.mutation(api.registrations.cancelRegistration, {
+      registrationId,
+    });
+    await expect(
+      asOrganizer.mutation(api.registrations.checkInAttendee, { eventId, qrCode })
+    ).rejects.toThrow(/cancelled/);
+  });
+
+  test("rejects a ticket for a different event", async () => {
+    const { asOrganizer, qrCode } = await ticket();
+    const otherEventId = await asOrganizer.mutation(
+      api.events.createEvent,
+      makeEventInput(Date.now(), { title: "Another Kigali Event" })
+    );
+    await expect(
+      asOrganizer.mutation(api.registrations.checkInAttendee, {
+        eventId: otherEventId,
+        qrCode,
+      })
+    ).rejects.toThrow(/different event/);
+  });
+
+  test("only the organizer can check people in", async () => {
+    const { asAttendee, eventId, qrCode } = await ticket();
+    await expect(
+      asAttendee.mutation(api.registrations.checkInAttendee, { eventId, qrCode })
+    ).rejects.toThrow(/not authorized/);
+  });
+});

@@ -363,6 +363,7 @@ export default function EventDashboardPage() {
       {/* QR Scanner Modal */}
       {showQRScanner && (
         <QRScannerModal
+          eventId={eventId}
           isOpen={showQRScanner}
           onClose={() => setShowQRScanner(false)}
         />

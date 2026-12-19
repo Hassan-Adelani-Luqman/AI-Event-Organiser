@@ -187,29 +187,37 @@ export const getEventRegistrations = query({
   },
 });
 
-// Check-in attendee with QR code
+// Check in an attendee by their ticket's QR code, at a given event
 export const checkInAttendee = mutation({
-  args: { qrCode: v.string() },
+  args: { eventId: v.id("events"), qrCode: v.string() },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
 
+    const event = await ctx.db.get(args.eventId);
+    if (!event) {
+      throw new ConvexError("Event not found");
+    }
+
+    // Check the organizer first, so others learn nothing about tickets
+    if (event.organizerId !== user._id) {
+      throw new ConvexError("You are not authorized to check in attendees");
+    }
+
     const registration = await ctx.db
       .query("registrations")
-      .withIndex("by_qr_code", (q) => q.eq("qrCode", args.qrCode))
+      .withIndex("by_qr_code", (q) => q.eq("qrCode", args.qrCode.trim()))
       .unique();
 
     if (!registration) {
-      throw new Error("Invalid QR code");
+      throw new ConvexError("Invalid ticket");
     }
 
-    const event = await ctx.db.get(registration.eventId);
-    if (!event) {
-      throw new Error("Event not found");
+    if (registration.eventId !== args.eventId) {
+      throw new ConvexError("This ticket is for a different event");
     }
 
-    // Check if user is the organizer
-    if (event.organizerId !== user._id) {
-      throw new Error("You are not authorized to check in attendees");
+    if (registration.status === "cancelled") {
+      throw new ConvexError("This ticket was cancelled");
     }
 
     // Check if already checked in

@@ -5,6 +5,7 @@ import type { Html5QrcodeScanner } from "html5-qrcode";
 import { QrCode, Loader2 } from "lucide-react";
 import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -17,11 +18,13 @@ import {
 } from "@/components/ui/dialog";
 
 type QRScannerModalProps = {
+  eventId: Id<"events">;
   isOpen: boolean;
   onClose: () => void;
 };
 
 export default function QRScannerModal({
+  eventId,
   isOpen,
   onClose,
 }: QRScannerModalProps) {
@@ -34,7 +37,7 @@ export default function QRScannerModal({
 
   const handleCheckIn = async (qrCode: string) => {
     try {
-      const result = await checkInAttendee({ qrCode });
+      const result = await checkInAttendee({ eventId, qrCode });
 
       if (result.success) {
         toast.success("✅ Check-in successful!");

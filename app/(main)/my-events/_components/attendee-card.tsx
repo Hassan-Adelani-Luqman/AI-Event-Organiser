@@ -20,7 +20,10 @@ export function AttendeeCard({
 
   const handleManualCheckIn = async () => {
     try {
-      const result = await checkInAttendee({ qrCode: registration.qrCode });
+      const result = await checkInAttendee({
+        eventId: registration.eventId,
+        qrCode: registration.qrCode,
+      });
       if (result.success) {
         toast.success("Attendee checked in successfully");
       } else {
