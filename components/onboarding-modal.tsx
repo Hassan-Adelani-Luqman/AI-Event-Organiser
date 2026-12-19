@@ -26,9 +26,19 @@ import {
 } from "@/components/ui/select";
 import { CATEGORIES } from "@/lib/data";
 
-export default function OnboardingModal({ isOpen, onClose, onComplete }) {
+type OnboardingModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  onComplete: () => void;
+};
+
+export default function OnboardingModal({
+  isOpen,
+  onClose,
+  onComplete,
+}: OnboardingModalProps) {
   const [step, setStep] = useState(1);
-  const [selectedInterests, setSelectedInterests] = useState([]);
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [location, setLocation] = useState({
     state: "",
     city: "",
@@ -52,7 +62,7 @@ export default function OnboardingModal({ isOpen, onClose, onComplete }) {
     return City.getCitiesOfState("IN", selectedState.isoCode);
   }, [location.state, indianStates]);
 
-  const toggleInterest = (categoryId) => {
+  const toggleInterest = (categoryId: string) => {
     setSelectedInterests((prev) =>
       prev.includes(categoryId)
         ? prev.filter((id) => id !== categoryId)

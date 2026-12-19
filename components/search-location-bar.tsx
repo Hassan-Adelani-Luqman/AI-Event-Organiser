@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
+import type * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, MapPin, Calendar, Loader2 } from "lucide-react";
 import { State, City } from "country-state-city";
@@ -25,7 +26,7 @@ export default function SearchLocationBar() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearchResults, setShowSearchResults] = useState(false);
-  const searchRef = useRef(null);
+  const searchRef = useRef<HTMLDivElement>(null);
 
   const { data: currentUser, isLoading } = useConvexQuery(
     api.users.getCurrentUser
@@ -51,9 +52,12 @@ export default function SearchLocationBar() {
     }
   }, [currentUser, isLoading]);
 
-  function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
+  function debounce<Args extends unknown[]>(
+    func: (...args: Args) => void,
+    wait: number
+  ) {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    return function executedFunction(...args: Args) {
       const later = () => {
         clearTimeout(timeout);
         func(...args);
@@ -71,22 +75,22 @@ export default function SearchLocationBar() {
   }, [selectedState, indianStates]);
 
   const debouncedSetQuery = useRef(
-    debounce((value) => setSearchQuery(value), 300)
+    debounce((value: string) => setSearchQuery(value), 300)
   ).current;
 
-  const handleSearchInput = (e) => {
+  const handleSearchInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     debouncedSetQuery(value);
     setShowSearchResults(value.length >= 2);
   };
 
-  const handleEventClick = (slug) => {
+  const handleEventClick = (slug: string) => {
     setShowSearchResults(false);
     setSearchQuery("");
     router.push(`/events/${slug}`);
   };
 
-  const handleLocationSelect = async (city, state) => {
+  const handleLocationSelect = async (city: string, state: string) => {
     try {
       if (currentUser?.interests && currentUser?.location) {
         await updateLocation({
@@ -102,8 +106,11 @@ export default function SearchLocationBar() {
   };
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (searchRef.current && !searchRef.current.contains(event.target)) {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(event.target as Node)
+      ) {
         setShowSearchResults(false);
       }
     };

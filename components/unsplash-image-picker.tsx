@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type * as React from "react";
 import Image from "next/image";
 import { Search, Loader2 } from "lucide-react";
 import {
@@ -12,12 +13,28 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-export default function UnsplashImagePicker({ isOpen, onClose, onSelect }) {
+type UnsplashImage = {
+  id: string;
+  description: string | null;
+  urls: { small: string; regular: string };
+};
+
+type UnsplashImagePickerProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  onSelect: (url: string) => void;
+};
+
+export default function UnsplashImagePicker({
+  isOpen,
+  onClose,
+  onSelect,
+}: UnsplashImagePickerProps) {
   const [query, setQuery] = useState("event");
-  const [images, setImages] = useState([]);
+  const [images, setImages] = useState<UnsplashImage[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const searchImages = async (searchQuery) => {
+  const searchImages = async (searchQuery: string) => {
     setLoading(true);
     try {
       const response = await fetch(
@@ -32,7 +49,7 @@ export default function UnsplashImagePicker({ isOpen, onClose, onSelect }) {
     }
   };
 
-  const handleSearch = (e) => {
+  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     searchImages(query);
   };

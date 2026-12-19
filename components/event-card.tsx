@@ -1,12 +1,23 @@
 "use client";
 
 import { Calendar, MapPin, Users, Trash2, X, QrCode, Eye } from "lucide-react";
+import type * as React from "react";
 import { format } from "date-fns";
 import Image from "next/image";
 import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+
+type EventCardProps = {
+  event: Doc<"events">;
+  onClick?: (e?: React.MouseEvent) => void;
+  onDelete?: (eventId: Id<"events">) => void;
+  variant?: "grid" | "list" | "compact";
+  action?: "event" | "ticket" | null;
+  className?: string;
+};
 
 export default function EventCard({
   event,
@@ -15,7 +26,7 @@ export default function EventCard({
   variant = "grid", // "grid" or "list"
   action = null, // "event" | "ticket" | null
   className = "",
-}) {
+}: EventCardProps) {
   // List variant (compact horizontal layout)
   if (variant === "list") {
     return (
