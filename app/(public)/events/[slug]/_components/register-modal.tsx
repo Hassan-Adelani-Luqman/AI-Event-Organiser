@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import type * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Ticket, CheckCircle } from "lucide-react";
 import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 import { useUser } from "@clerk/nextjs";
+import type { Doc } from "@/convex/_generated/dataModel";
 
 import {
   Dialog,
@@ -20,7 +23,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-export default function RegisterModal({ event, isOpen, onClose }) {
+type RegisterModalProps = {
+  event: Doc<"events">;
+  isOpen: boolean;
+  onClose: () => void;
+};
+
+export default function RegisterModal({
+  event,
+  isOpen,
+  onClose,
+}: RegisterModalProps) {
   const router = useRouter();
   const { user } = useUser();
   const [name, setName] = useState(user?.fullName || "");
@@ -33,7 +46,7 @@ export default function RegisterModal({ event, isOpen, onClose }) {
     api.registrations.registerForEvent
   );
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!name.trim() || !email.trim()) {
@@ -51,7 +64,7 @@ export default function RegisterModal({ event, isOpen, onClose }) {
       setIsSuccess(true);
       toast.success("Registration successful! 🎉");
     } catch (error) {
-      toast.error(error.message || "Registration failed");
+      toast.error(getErrorMessage(error, "Registration failed"));
     }
   };
 

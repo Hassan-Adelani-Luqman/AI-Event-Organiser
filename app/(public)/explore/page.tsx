@@ -56,11 +56,11 @@ export default function ExplorePage() {
     api.explore.getCategoryCounts
   );
 
-  const handleEventClick = (slug) => {
+  const handleEventClick = (slug: string) => {
     router.push(`/events/${slug}`);
   };
 
-  const handleCategoryClick = (categoryId) => {
+  const handleCategoryClick = (categoryId: string) => {
     router.push(`/explore/${categoryId}`);
   };
 

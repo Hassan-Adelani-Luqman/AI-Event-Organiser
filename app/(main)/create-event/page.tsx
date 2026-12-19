@@ -12,6 +12,7 @@ import { CalendarIcon, Loader2, Sparkles } from "lucide-react";
 import { useConvexMutation, useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 import { useAuth } from "@clerk/nextjs";
 
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,9 @@ import {
 } from "@/components/ui/select";
 
 import UnsplashImagePicker from "@/components/unsplash-image-picker";
-import AIEventCreator from "./_components/ai-event-creator";
+import AIEventCreator, {
+  type GeneratedEvent,
+} from "./_components/ai-event-creator";
 import { CATEGORIES } from "@/lib/data";
 import Image from "next/image";
 
@@ -45,8 +48,8 @@ const eventSchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters"),
   description: z.string().min(20, "Description must be at least 20 characters"),
   category: z.string().min(1, "Please select a category"),
-  startDate: z.date({ required_error: "Start date is required" }),
-  endDate: z.date({ required_error: "End date is required" }),
+  startDate: z.date({ error: "Start date is required" }),
+  endDate: z.date({ error: "End date is required" }),
   startTime: z.string().regex(timeRegex, "Start time must be HH:MM"),
   endTime: z.string().regex(timeRegex, "End time must be HH:MM"),
   locationType: z.enum(["physical", "online"]).default("physical"),
@@ -60,6 +63,8 @@ const eventSchema = z.object({
   coverImage: z.string().optional(),
   themeColor: z.string().default("#1e3a8a"),
 });
+
+type EventFormValues = z.output<typeof eventSchema>;
 
 export default function CreateEventPage() {
   const router = useRouter();
@@ -117,7 +122,7 @@ export default function CreateEventPage() {
     "#831843",
   ];
 
-  const combineDateTime = (date, time) => {
+  const combineDateTime = (date: Date | undefined, time: string) => {
     if (!date || !time) return null;
     const [hh, mm] = time.split(":").map(Number);
     const d = new Date(date);
@@ -125,7 +130,7 @@ export default function CreateEventPage() {
     return d;
   };
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: EventFormValues) => {
     try {
       const start = combineDateTime(data.startDate, data.startTime);
       const end = combineDateTime(data.endDate, data.endTime);
@@ -163,11 +168,11 @@ export default function CreateEventPage() {
       toast.success("Event created successfully! 🎉");
       router.push("/my-events");
     } catch (error) {
-      toast.error(error.message || "Failed to create event");
+      toast.error(getErrorMessage(error, "Failed to create event"));
     }
   };
 
-  const handleAIGenerate = (generatedData) => {
+  const handleAIGenerate = (generatedData: GeneratedEvent) => {
     setValue("title", generatedData.title);
     setValue("description", generatedData.description);
     setValue("category", generatedData.category);
@@ -267,7 +272,7 @@ export default function CreateEventPage() {
                     <Calendar
                       mode="single"
                       selected={startDate}
-                      onSelect={(date) => setValue("startDate", date)}
+                      onSelect={(date) => date && setValue("startDate", date)}
                     />
                   </PopoverContent>
                 </Popover>
@@ -302,7 +307,7 @@ export default function CreateEventPage() {
                     <Calendar
                       mode="single"
                       selected={endDate}
-                      onSelect={(date) => setValue("endDate", date)}
+                      onSelect={(date) => date && setValue("endDate", date)}
                       disabled={(date) => date < (startDate || new Date())}
                     />
                   </PopoverContent>

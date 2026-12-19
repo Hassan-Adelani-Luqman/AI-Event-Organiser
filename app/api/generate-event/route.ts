@@ -1,9 +1,9 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? "");
 
-export async function POST(req) {
+export async function POST(req: Request) {
   try {
     const { prompt } = await req.json();
 
@@ -63,7 +63,11 @@ Rules:
   } catch (error) {
     console.error("Error generating event:", error);
     return NextResponse.json(
-      { error: "Failed to generate event" + error.message },
+      {
+        error:
+          "Failed to generate event" +
+          (error instanceof Error ? error.message : String(error)),
+      },
       { status: 500 }
     );
   }

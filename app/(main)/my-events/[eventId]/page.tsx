@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,7 +39,7 @@ import { AttendeeCard } from "../_components/attendee-card";
 export default function EventDashboardPage() {
   const params = useParams();
   const router = useRouter();
-  const eventId = params.eventId;
+  const eventId = params.eventId as Id<"events">;
 
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,7 +72,7 @@ export default function EventDashboardPage() {
       toast.success("Event deleted successfully");
       router.push("/my-events");
     } catch (error) {
-      toast.error(error.message || "Failed to delete event");
+      toast.error(getErrorMessage(error, "Failed to delete event"));
     }
   };
 

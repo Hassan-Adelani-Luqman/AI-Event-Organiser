@@ -5,7 +5,9 @@ import { Plus, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,7 +19,7 @@ export default function MyEventsPage() {
   const { data: events, isLoading } = useConvexQuery(api.events.getMyEvents);
   const { mutate: deleteEvent } = useConvexMutation(api.events.deleteEvent);
 
-  const handleDelete = async (eventId) => {
+  const handleDelete = async (eventId: Id<"events">) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this event? This action cannot be undone and will permanently delete the event and all associated registrations."
     );
@@ -28,12 +30,12 @@ export default function MyEventsPage() {
       await deleteEvent({ eventId });
       toast.success("Event deleted successfully");
     } catch (error) {
-      toast.error(error.message || "Failed to delete event");
+      toast.error(getErrorMessage(error, "Failed to delete event"));
     }
   };
 
   // Navigate to event dashboard instead of event detail
-  const handleEventClick = (eventId) => {
+  const handleEventClick = (eventId: Id<"events">) => {
     router.push(`/my-events/${eventId}`);
   };
 

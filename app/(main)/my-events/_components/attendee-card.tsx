@@ -1,13 +1,19 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/convex/_generated/api";
+import type { Doc } from "@/convex/_generated/dataModel";
 import { useConvexMutation } from "@/hooks/use-convex-query";
 import { format } from "date-fns";
 import { CheckCircle, Circle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 
 // Attendee Card Component
-export function AttendeeCard({ registration }) {
+export function AttendeeCard({
+  registration,
+}: {
+  registration: Doc<"registrations">;
+}) {
   const { mutate: checkInAttendee, isLoading } = useConvexMutation(
     api.registrations.checkInAttendee
   );
@@ -21,7 +27,7 @@ export function AttendeeCard({ registration }) {
         toast.error(result.message);
       }
     } catch (error) {
-      toast.error(error.message || "Failed to check in attendee");
+      toast.error(getErrorMessage(error, "Failed to check in attendee"));
     }
   };
 

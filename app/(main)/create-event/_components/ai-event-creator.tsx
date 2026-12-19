@@ -14,7 +14,19 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
-export default function AIEventCreator({ onEventGenerated }) {
+export type GeneratedEvent = {
+  title: string;
+  description: string;
+  category: string;
+  suggestedCapacity: number;
+  suggestedTicketType: "free" | "paid";
+};
+
+export default function AIEventCreator({
+  onEventGenerated,
+}: {
+  onEventGenerated: (data: GeneratedEvent) => void;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);

@@ -7,7 +7,10 @@ import { format } from "date-fns";
 import { Calendar, MapPin, Loader2, Ticket } from "lucide-react";
 import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 import QRCode from "react-qr-code";
 
 import { Button } from "@/components/ui/button";
@@ -21,9 +24,19 @@ import {
 import Link from "next/link";
 import EventCard from "@/components/event-card";
 
+type Ticket = FunctionReturnType<
+  typeof api.registrations.getMyRegistrations
+>[number];
+type TicketWithEvent = Ticket & { event: Doc<"events"> };
+
+const hasEvent = (ticket: Ticket): ticket is TicketWithEvent =>
+  ticket.event !== null;
+
 export default function MyTicketsPage() {
   const router = useRouter();
-  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [selectedTicket, setSelectedTicket] = useState<TicketWithEvent | null>(
+    null
+  );
 
   const { data: registrations, isLoading } = useConvexQuery(
     api.registrations.getMyRegistrations
@@ -32,7 +45,9 @@ export default function MyTicketsPage() {
   const { mutate: cancelRegistration, isLoading: isCancelling } =
     useConvexMutation(api.registrations.cancelRegistration);
 
-  const handleCancelRegistration = async (registrationId) => {
+  const handleCancelRegistration = async (
+    registrationId: Id<"registrations">
+  ) => {
     if (!window.confirm("Are you sure you want to cancel this registration?"))
       return;
 
@@ -40,7 +55,7 @@ export default function MyTicketsPage() {
       await cancelRegistration({ registrationId });
       toast.success("Registration cancelled successfully.");
     } catch (error) {
-      toast.error(error.message || "Failed to cancel registration");
+      toast.error(getErrorMessage(error, "Failed to cancel registration"));
     }
   };
 
@@ -54,13 +69,12 @@ export default function MyTicketsPage() {
 
   const now = Date.now();
 
-  const upcomingTickets = registrations?.filter(
-    (reg) =>
-      reg.event && reg.event.startDate >= now && reg.status === "confirmed"
+  const ticketsWithEvents = (registrations ?? []).filter(hasEvent);
+  const upcomingTickets = ticketsWithEvents.filter(
+    (reg) => reg.event.startDate >= now && reg.status === "confirmed"
   );
-  const pastTickets = registrations?.filter(
-    (reg) =>
-      reg.event && (reg.event.startDate < now || reg.status === "cancelled")
+  const pastTickets = ticketsWithEvents.filter(
+    (reg) => reg.event.startDate < now || reg.status === "cancelled"
   );
 
   return (
@@ -74,7 +88,7 @@ export default function MyTicketsPage() {
         </div>
 
         {/* Upcoming Tickets */}
-        {upcomingTickets?.length > 0 && (
+        {upcomingTickets.length > 0 && (
           <div className="mb-12">
             <h2 className="text-2xl font-bold mb-4">Upcoming Events</h2>
 
@@ -93,7 +107,7 @@ export default function MyTicketsPage() {
         )}
 
         {/* Past Tickets */}
-        {pastTickets?.length > 0 && (
+        {pastTickets.length > 0 && (
           <div>
             <h2 className="text-2xl font-bold mb-4">Past Events</h2>
 
@@ -111,7 +125,7 @@ export default function MyTicketsPage() {
         )}
 
         {/* Empty State */}
-        {!upcomingTickets?.length && !pastTickets?.length && (
+        {!upcomingTickets.length && !pastTickets.length && (
           <Card className="p-12 text-center">
             <div className="max-w-md mx-auto space-y-4">
               <div className="text-6xl mb-4">🎟️</div>

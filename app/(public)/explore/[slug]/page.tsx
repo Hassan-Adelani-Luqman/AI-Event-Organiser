@@ -13,7 +13,7 @@ import EventCard from "@/components/event-card";
 export default function DynamicExplorePage() {
   const params = useParams();
   const router = useRouter();
-  const slug = params.slug;
+  const slug = params.slug as string;
 
   // Check if it's a valid category
   const categoryInfo = CATEGORIES.find((cat) => cat.id === slug);
@@ -29,19 +29,19 @@ export default function DynamicExplorePage() {
     notFound();
   }
 
-  // Fetch events based on type
-  const { data: events, isLoading } = useConvexQuery(
-    isCategory
-      ? api.explore.getEventsByCategory
-      : api.explore.getEventsByLocation,
-    isCategory
-      ? { category: slug, limit: 50 }
-      : city && state
-        ? { city, state, limit: 50 }
-        : "skip"
+  // Fetch events based on type (only one of these queries runs)
+  const { data: categoryEvents, isLoading: loadingCategory } = useConvexQuery(
+    api.explore.getEventsByCategory,
+    isCategory ? { category: slug, limit: 50 } : "skip"
   );
+  const { data: locationEvents, isLoading: loadingLocation } = useConvexQuery(
+    api.explore.getEventsByLocation,
+    !isCategory && city && state ? { city, state, limit: 50 } : "skip"
+  );
+  const events = isCategory ? categoryEvents : locationEvents;
+  const isLoading = isCategory ? loadingCategory : loadingLocation;
 
-  const handleEventClick = (eventSlug) => {
+  const handleEventClick = (eventSlug: string) => {
     router.push(`/events/${eventSlug}`);
   };
 

@@ -1,10 +1,15 @@
 "use client";
 
+import type * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function ExploreLayout({ children }) {
+export default function ExploreLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const isMainExplore = pathname === "/explore";

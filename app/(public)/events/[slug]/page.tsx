@@ -31,7 +31,7 @@ import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import RegisterModal from "./_components/register-modal";
 
 // Utility function to darken a color
-function darkenColor(color, amount) {
+function darkenColor(color: string, amount: number) {
   const colorWithoutHash = color.replace("#", "");
   const num = parseInt(colorWithoutHash, 16);
   const r = Math.max(0, (num >> 16) - amount * 255);
@@ -48,7 +48,7 @@ export default function EventDetailPage() {
 
   // Fetch event details
   const { data: event, isLoading } = useConvexQuery(api.events.getEventBySlug, {
-    slug: params.slug,
+    slug: params.slug as string,
   });
 
   // Check if user is already registered
@@ -58,6 +58,7 @@ export default function EventDetailPage() {
   );
 
   const handleShare = async () => {
+    if (!event) return;
     const url = window.location.href;
     if (navigator.share) {
       try {
