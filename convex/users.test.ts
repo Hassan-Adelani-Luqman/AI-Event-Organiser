@@ -12,6 +12,12 @@ describe("users", () => {
     expect(await t.query(api.users.getCurrentUser, {})).toBeNull();
   });
 
+  test("getCurrentUser returns null before the user is stored", async () => {
+    const t = convexTest(schema, modules);
+    const user = await t.withIdentity(alice).query(api.users.getCurrentUser, {});
+    expect(user).toBeNull();
+  });
+
   test("store creates the user once and keeps their details in sync", async () => {
     const t = convexTest(schema, modules);
     const asAlice = t.withIdentity(alice);

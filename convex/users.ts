@@ -55,21 +55,13 @@ export const store = mutation({
   },
 });
 
-// Get current authenticated user
+// The signed-in user, or null when signed out or not stored yet. Right
+// after sign-up this runs before `store` has created the user, so it must
+// not throw: the client re-runs it once the user exists.
 export const getCurrentUser = query({
+  args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      return null;
-    }
-
-    const user = await loadCurrentUser(ctx);
-
-    if (!user) {
-      throw new Error("User not found");
-    }
-
-    return user;
+    return await loadCurrentUser(ctx);
   },
 });
 
