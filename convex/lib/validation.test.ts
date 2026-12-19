@@ -1,0 +1,67 @@
+import { describe, expect, test } from "vitest";
+import { HOUR, makeEventInput } from "../test.fixtures";
+import { validateAttendee, validateEventInput, type EventInput } from "./validation";
+
+const NOW = Date.UTC(2027, 0, 10, 12);
+
+const check = (overrides: Partial<EventInput>, options = {}) =>
+  validateEventInput(makeEventInput(NOW, overrides), { now: NOW, ...options });
+
+describe("validateEventInput", () => {
+  test("accepts a valid event and trims text", () => {
+    const result = check({ title: "  Kigali Tech Meetup  ", address: "  " });
+    expect(result.title).toBe("Kigali Tech Meetup");
+    expect(result.address).toBeUndefined();
+  });
+
+  test.each([
+    ["short title", { title: "Hey" }, /Title/],
+    ["short description", { description: "Too short" }, /Description/],
+    ["unknown category", { category: "astrology" }, /category/],
+    ["end before start", { endDate: NOW + 23 * HOUR }, /end after/],
+    ["start in the past", { startDate: NOW - 2 * HOUR }, /past/],
+    ["too long", { endDate: NOW + 40 * 24 * HOUR }, /at most 31 days/],
+    ["zero capacity", { capacity: 0 }, /Capacity/],
+    ["fractional capacity", { capacity: 2.5 }, /Capacity/],
+    ["paid without price", { ticketType: "paid" as const }, /ticket price/],
+    ["negative price", { ticketType: "paid" as const, ticketPrice: -5 }, /ticket price/],
+    ["http venue", { venue: "http://maps.example.com" }, /https/],
+    ["script venue", { venue: "javascript:alert(1)" }, /https/],
+    ["bad colour", { themeColor: "red" }, /hex/],
+    ["bad time zone", { timezone: "Mars/Olympus" }, /time zone/],
+    ["blank city", { city: "  " }, /City/],
+  ])("rejects %s", (_name, overrides, message) => {
+    expect(() => check(overrides)).toThrow(message);
+  });
+
+  test("drops the price of a free event", () => {
+    expect(check({ ticketType: "free", ticketPrice: 500 }).ticketPrice).toBeUndefined();
+  });
+
+  test("keeps the price of a paid event", () => {
+    expect(check({ ticketType: "paid", ticketPrice: 5000 }).ticketPrice).toBe(5000);
+  });
+
+  test("allows a past start when editing an event that already began", () => {
+    expect(() =>
+      check({ startDate: NOW - 2 * HOUR }, { allowPastStart: true })
+    ).not.toThrow();
+  });
+});
+
+describe("validateAttendee", () => {
+  test("trims valid details", () => {
+    expect(validateAttendee("  Ada ", " ada@example.com ")).toEqual({
+      attendeeName: "Ada",
+      attendeeEmail: "ada@example.com",
+    });
+  });
+
+  test.each([
+    ["", "ada@example.com"],
+    ["Ada", "not-an-email"],
+    ["Ada", "ada@example"],
+  ])("rejects %j / %j", (name, email) => {
+    expect(() => validateAttendee(name, email)).toThrow();
+  });
+});

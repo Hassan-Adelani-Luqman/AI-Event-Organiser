@@ -1,55 +1,34 @@
-import { requireUser } from "./lib/auth";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { v } from "convex/values";
+import { getCurrentUser, requireUser } from "./lib/auth";
+import { eventInputFields, validateEventInput } from "./lib/validation";
+
+function slugify(title: string) {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "")
+    .slice(0, 60);
+  return `${base || "event"}-${Date.now()}`;
+}
 
 // Create a new event
 export const createEvent = mutation({
-  args: {
-    title: v.string(),
-    description: v.string(),
-    category: v.string(),
-    tags: v.array(v.string()),
-    startDate: v.number(),
-    endDate: v.number(),
-    timezone: v.string(),
-    locationType: v.union(v.literal("physical"), v.literal("online")),
-    venue: v.optional(v.string()),
-    address: v.optional(v.string()),
-    city: v.string(),
-    state: v.optional(v.string()),
-    country: v.string(),
-    capacity: v.number(),
-    ticketType: v.union(v.literal("free"), v.literal("paid")),
-    ticketPrice: v.optional(v.number()),
-    coverImage: v.optional(v.string()),
-    themeColor: v.optional(v.string()),
-  },
+  args: eventInputFields,
   handler: async (ctx, args) => {
-    try {
-      const user = await requireUser(ctx);
+    const user = await requireUser(ctx);
+    const now = Date.now();
+    const input = validateEventInput(args, { now });
 
-      // Generate slug from title
-      const slug = args.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-
-      // Create event
-      const eventId = await ctx.db.insert("events", {
-        ...args,
-        slug: `${slug}-${Date.now()}`,
-        organizerId: user._id,
-        organizerName: user.name,
-        registrationCount: 0,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      });
-
-      return eventId;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new Error(`Failed to create event: ${message}`);
-    }
+    return await ctx.db.insert("events", {
+      ...input,
+      slug: slugify(input.title),
+      organizerId: user._id,
+      organizerName: user.name,
+      registrationCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
   },
 });
 
@@ -57,27 +36,25 @@ export const createEvent = mutation({
 export const getEventBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const event = await ctx.db
+    return await ctx.db
       .query("events")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .unique();
-
-    return event;
   },
 });
 
-// Get events by organizer
+// Events organised by the signed-in user (empty when signed out)
 export const getMyEvents = query({
+  args: {},
   handler: async (ctx) => {
-    const user = await requireUser(ctx);
+    const user = await getCurrentUser(ctx);
+    if (!user) return [];
 
-    const events = await ctx.db
+    return await ctx.db
       .query("events")
       .withIndex("by_organizer", (q) => q.eq("organizerId", user._id))
       .order("desc")
       .collect();
-
-    return events;
   },
 });
 
@@ -89,12 +66,12 @@ export const deleteEvent = mutation({
 
     const event = await ctx.db.get(args.eventId);
     if (!event) {
-      throw new Error("Event not found");
+      throw new ConvexError("Event not found");
     }
 
     // Check if user is the organizer
     if (event.organizerId !== user._id) {
-      throw new Error("You are not authorized to delete this event");
+      throw new ConvexError("You are not authorized to delete this event");
     }
 
     // Delete all registrations for this event
