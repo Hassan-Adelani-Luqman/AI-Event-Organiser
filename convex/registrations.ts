@@ -3,9 +3,10 @@ import { validateAttendee } from "./lib/validation";
 import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 
-// Generate unique QR code ID
+// The ticket code encoded in the QR. A random UUID can't be guessed from
+// the time of registration, unlike the old timestamp-based codes.
 function generateQRCode() {
-  return `EVT-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+  return crypto.randomUUID();
 }
 
 // Register for an event

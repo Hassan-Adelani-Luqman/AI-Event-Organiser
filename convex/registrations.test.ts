@@ -38,6 +38,15 @@ describe("registerForEvent", () => {
     await expect(register()).rejects.toThrow(/already registered/);
   });
 
+  test("gives each ticket an unguessable code", async () => {
+    const { t, register } = await setup();
+    const registrationId = await register();
+    const registration = await t.run((ctx) => ctx.db.get(registrationId));
+    expect(registration?.qrCode).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    );
+  });
+
   test("lets someone register again after cancelling", async () => {
     const { asAttendee, register, registrationCount } = await setup();
     const registrationId = await register();
