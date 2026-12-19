@@ -17,7 +17,6 @@ async function setup(events: Seed[]) {
       tokenIdentifier: "olu",
       name: "Olu",
       hasCompletedOnboarding: true,
-      freeEventsCreated: 0,
       createdAt: now,
       updatedAt: now,
     });

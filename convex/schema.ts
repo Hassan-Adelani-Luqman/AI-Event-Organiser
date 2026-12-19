@@ -23,9 +23,6 @@ export default defineSchema({
     ),
     interests: v.optional(v.array(v.string())), // Min 3 categories
 
-    // Organizer tracking (User Subscription)
-    freeEventsCreated: v.number(), // Track free event limit (1 free)
-
     // Timestamps
     createdAt: v.number(),
     updatedAt: v.number(),
