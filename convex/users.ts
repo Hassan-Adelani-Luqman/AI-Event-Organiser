@@ -1,6 +1,7 @@
 import { getCurrentUser as loadCurrentUser, requireUser } from "./lib/auth";
 import { mutation, query } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { isCategoryId } from "./lib/constants";
 import type { Doc } from "./_generated/dataModel";
 
 // Store or update user from Clerk
@@ -64,6 +65,8 @@ export const getCurrentUser = query({
   },
 });
 
+const MIN_INTERESTS = 3;
+
 // Complete onboarding (attendee preferences)
 export const completeOnboarding = mutation({
   args: {
@@ -77,9 +80,25 @@ export const completeOnboarding = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
 
+    const interests = [...new Set(args.interests)];
+    if (interests.length < MIN_INTERESTS || !interests.every(isCategoryId)) {
+      throw new ConvexError(
+        `Choose at least ${MIN_INTERESTS} interests from the list`
+      );
+    }
+    const city = args.location.city.trim();
+    const country = args.location.country.trim();
+    if (!city || !country) {
+      throw new ConvexError("Please choose your city");
+    }
+
     await ctx.db.patch(user._id, {
-      location: args.location,
-      interests: args.interests,
+      location: {
+        city,
+        state: args.location.state?.trim() || undefined,
+        country,
+      },
+      interests,
       hasCompletedOnboarding: true,
       updatedAt: Date.now(),
     });
