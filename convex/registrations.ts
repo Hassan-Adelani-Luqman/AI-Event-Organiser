@@ -1,6 +1,6 @@
 import { getCurrentUser, requireUser } from "./lib/auth";
 import { mutation, query } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 // Generate unique QR code ID
 function generateQRCode() {
@@ -22,11 +22,6 @@ export const registerForEvent = mutation({
       throw new Error("Event not found");
     }
 
-    // Check if event is full
-    if (event.registrationCount >= event.capacity) {
-      throw new Error("Event is full");
-    }
-
     // Check if user already registered
     const existingRegistration = await ctx.db
       .query("registrations")
@@ -35,8 +30,28 @@ export const registerForEvent = mutation({
       )
       .unique();
 
+    if (existingRegistration?.status === "confirmed") {
+      throw new ConvexError("You are already registered for this event");
+    }
+
+    if (event.registrationCount >= event.capacity) {
+      throw new ConvexError("Event is full");
+    }
+
+    // Someone who cancelled can register again: reuse their registration.
     if (existingRegistration) {
-      throw new Error("You are already registered for this event");
+      await ctx.db.patch(existingRegistration._id, {
+        attendeeName: args.attendeeName,
+        attendeeEmail: args.attendeeEmail,
+        status: "confirmed",
+        checkedIn: false,
+        checkedInAt: undefined,
+        registeredAt: Date.now(),
+      });
+      await ctx.db.patch(args.eventId, {
+        registrationCount: event.registrationCount + 1,
+      });
+      return existingRegistration._id;
     }
 
     // Create registration
@@ -119,7 +134,11 @@ export const cancelRegistration = mutation({
 
     // Check if user owns this registration
     if (registration.userId !== user._id) {
-      throw new Error("You are not authorized to cancel this registration");
+      throw new ConvexError("You are not authorized to cancel this registration");
+    }
+
+    if (registration.status === "cancelled") {
+      throw new ConvexError("This registration is already cancelled");
     }
 
     const event = await ctx.db.get(registration.eventId);
