@@ -1,4 +1,5 @@
 import { getCurrentUser, requireUser } from "./lib/auth";
+import { validateAttendee } from "./lib/validation";
 import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 
@@ -19,8 +20,15 @@ export const registerForEvent = mutation({
 
     const event = await ctx.db.get(args.eventId);
     if (!event) {
-      throw new Error("Event not found");
+      throw new ConvexError("Event not found");
     }
+    if (event.endDate < Date.now()) {
+      throw new ConvexError("This event has ended");
+    }
+    if (event.organizerId === user._id) {
+      throw new ConvexError("Organizers can't register for their own event");
+    }
+    const attendee = validateAttendee(args.attendeeName, args.attendeeEmail);
 
     // Check if user already registered
     const existingRegistration = await ctx.db
@@ -41,8 +49,7 @@ export const registerForEvent = mutation({
     // Someone who cancelled can register again: reuse their registration.
     if (existingRegistration) {
       await ctx.db.patch(existingRegistration._id, {
-        attendeeName: args.attendeeName,
-        attendeeEmail: args.attendeeEmail,
+        ...attendee,
         status: "confirmed",
         checkedIn: false,
         checkedInAt: undefined,
@@ -59,8 +66,7 @@ export const registerForEvent = mutation({
     const registrationId = await ctx.db.insert("registrations", {
       eventId: args.eventId,
       userId: user._id,
-      attendeeName: args.attendeeName,
-      attendeeEmail: args.attendeeEmail,
+      ...attendee,
       qrCode: qrCode,
       checkedIn: false,
       status: "confirmed",
@@ -97,8 +103,11 @@ export const checkRegistration = query({
 
 // Get user's registrations (tickets)
 export const getMyRegistrations = query({
+  args: {},
   handler: async (ctx) => {
-    const user = await requireUser(ctx);
+    // Empty while signed out (including before the client's auth is ready)
+    const user = await getCurrentUser(ctx);
+    if (!user) return [];
 
     const registrations = await ctx.db
       .query("registrations")
@@ -129,7 +138,7 @@ export const cancelRegistration = mutation({
 
     const registration = await ctx.db.get(args.registrationId);
     if (!registration) {
-      throw new Error("Registration not found");
+      throw new ConvexError("Registration not found");
     }
 
     // Check if user owns this registration
@@ -140,10 +149,16 @@ export const cancelRegistration = mutation({
     if (registration.status === "cancelled") {
       throw new ConvexError("This registration is already cancelled");
     }
+    if (registration.checkedIn) {
+      throw new ConvexError("You've already checked in to this event");
+    }
 
     const event = await ctx.db.get(registration.eventId);
     if (!event) {
-      throw new Error("Event not found");
+      throw new ConvexError("Event not found");
+    }
+    if (event.endDate < Date.now()) {
+      throw new ConvexError("This event has already ended");
     }
 
     // Update registration status
@@ -170,12 +185,12 @@ export const getEventRegistrations = query({
 
     const event = await ctx.db.get(args.eventId);
     if (!event) {
-      throw new Error("Event not found");
+      throw new ConvexError("Event not found");
     }
 
     // Check if user is the organizer
     if (event.organizerId !== user._id) {
-      throw new Error("You are not authorized to view registrations");
+      throw new ConvexError("You are not authorized to view registrations");
     }
 
     const registrations = await ctx.db

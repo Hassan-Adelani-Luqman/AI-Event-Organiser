@@ -67,7 +67,54 @@ describe("registerForEvent", () => {
   });
 });
 
+describe("registration rules", () => {
+  test("rejects events that have ended", async () => {
+    const { t, eventId, register } = await setup();
+    await t.run((ctx) =>
+      ctx.db.patch(eventId, { startDate: Date.now() - 7200_000, endDate: Date.now() - 3600_000 })
+    );
+    await expect(register()).rejects.toThrow(/ended/);
+  });
+
+  test("organizers can't register for their own event", async () => {
+    const { asOrganizer, eventId } = await setup();
+    await expect(
+      asOrganizer.mutation(api.registrations.registerForEvent, {
+        eventId,
+        attendeeName: "Olu",
+        attendeeEmail: "olu@example.com",
+      })
+    ).rejects.toThrow(/own event/);
+  });
+
+  test("validates attendee details", async () => {
+    const { asAttendee, eventId } = await setup();
+    await expect(
+      asAttendee.mutation(api.registrations.registerForEvent, {
+        eventId,
+        attendeeName: "Ada",
+        attendeeEmail: "nope",
+      })
+    ).rejects.toThrow(/valid email/);
+  });
+
+  test("signed-out users get no tickets instead of an error", async () => {
+    const { t } = await setup();
+    expect(await t.query(api.registrations.getMyRegistrations, {})).toEqual([]);
+  });
+});
+
 describe("cancelRegistration", () => {
+  test("can't cancel after checking in", async () => {
+    const { asOrganizer, asAttendee, eventId, register, t } = await setup();
+    const registrationId = await register();
+    const { qrCode } = (await t.run((ctx) => ctx.db.get(registrationId)))!;
+    await asOrganizer.mutation(api.registrations.checkInAttendee, { eventId, qrCode });
+    await expect(
+      asAttendee.mutation(api.registrations.cancelRegistration, { registrationId })
+    ).rejects.toThrow(/checked in/);
+  });
+
   test("can't cancel twice", async () => {
     const { asAttendee, register, registrationCount } = await setup();
     const registrationId: Id<"registrations"> = await register();

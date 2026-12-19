@@ -1,6 +1,6 @@
 import { requireUser } from "./lib/auth";
 import { query } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 // Get event with detailed stats for dashboard
 export const getEventDashboard = query({
@@ -10,12 +10,12 @@ export const getEventDashboard = query({
 
     const event = await ctx.db.get(args.eventId);
     if (!event) {
-      throw new Error("Event not found");
+      throw new ConvexError("Event not found");
     }
 
     // Check if user is the organizer
     if (event.organizerId !== user._id) {
-      throw new Error("You are not authorized to view this dashboard");
+      throw new ConvexError("You are not authorized to view this dashboard");
     }
 
     // Get all registrations
