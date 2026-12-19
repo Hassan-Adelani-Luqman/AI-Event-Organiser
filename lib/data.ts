@@ -1,5 +1,12 @@
+export type Category = {
+  id: string;
+  label: string;
+  icon: string;
+  description: string;
+};
+
 // Event Categories
-export const CATEGORIES = [
+export const CATEGORIES: Category[] = [
   {
     id: "tech",
     label: "Technology",
@@ -75,18 +82,18 @@ export const CATEGORIES = [
 ];
 
 // Get category by ID
-export const getCategoryById = (id) => {
+export const getCategoryById = (id: string) => {
   return CATEGORIES.find((cat) => cat.id === id);
 };
 
 // Get category label by ID
-export const getCategoryLabel = (id) => {
+export const getCategoryLabel = (id: string) => {
   const category = getCategoryById(id);
   return category ? category.label : id;
 };
 
 // Get category icon by ID
-export const getCategoryIcon = (id) => {
+export const getCategoryIcon = (id: string) => {
   const category = getCategoryById(id);
   return category ? category.icon : "📅";
 };

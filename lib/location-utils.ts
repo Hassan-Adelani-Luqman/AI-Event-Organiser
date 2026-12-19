@@ -1,11 +1,15 @@
 import { State, City } from "country-state-city";
 
+type ParsedLocation =
+  | { city: string; state: string; isValid: true }
+  | { city: null; state: null; isValid: false };
+
 /**
  * Parse and validate location slug (format: city-state)
  * @param {string} slug - The URL slug (e.g., "gurugram-haryana")
  * @returns {Object} - { city, state, isValid }
  */
-export function parseLocationSlug(slug) {
+export function parseLocationSlug(slug: string | undefined): ParsedLocation {
   if (!slug || typeof slug !== "string") {
     return { city: null, state: null, isValid: false };
   }
@@ -57,7 +61,7 @@ export function parseLocationSlug(slug) {
  * @param {string} state - State name
  * @returns {string} - URL slug (e.g., "gurugram-haryana")
  */
-export function createLocationSlug(city, state) {
+export function createLocationSlug(city: string, state: string) {
   if (!city || !state) return "";
 
   const citySlug = city.toLowerCase().replace(/\s+/g, "-");
