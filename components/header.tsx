@@ -1,21 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
 import Link from "next/link";
-import { Building, Crown, Plus, Sparkles, Ticket } from "lucide-react";
-import { SignInButton, useAuth, UserButton, useUser } from "@clerk/nextjs";
-import { Authenticated, Unauthenticated } from "convex/react";
+import { Building, Plus, Ticket } from "lucide-react";
+import { SignedIn, SignedOut, UserButton, useClerk } from "@clerk/nextjs";
 import { BarLoader } from "react-spinners";
 import { useStoreUser } from "@/hooks/use-store-user";
 import { useOnboarding } from "@/hooks/use-onboarding";
+import { useHydrated } from "@/hooks/use-hydrated";
 import OnboardingModal from "./onboarding-modal";
 import SearchLocationBar from "./search-location-bar";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
-import { Badge } from "./ui/badge";
 
 export default function Header() {
   const { isLoading } = useStoreUser();
+  const clerk = useClerk();
+  const hydrated = useHydrated();
   const { showOnboarding, handleOnboardingComplete, handleOnboardingSkip } =
     useOnboarding();
 
@@ -47,45 +47,50 @@ export default function Header() {
               <Link href="/explore">Explore</Link>
             </Button>
 
-            <Authenticated>
-              {/* Create Event Button */}
-              <Button size="sm" asChild className="flex gap-2 mr-4">
-                <Link href="/create-event">
-                  <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">Create Event</span>
-                </Link>
-              </Button>
+            {/* Auth state can be known before hydration, so wait for it. */}
+            {hydrated && (
+              <>
+                <SignedIn>
+                  {/* Create Event Button */}
+                  <Button size="sm" asChild className="flex gap-2 mr-4">
+                    <Link href="/create-event">
+                      <Plus className="w-4 h-4" />
+                      <span className="hidden sm:inline">Create Event</span>
+                    </Link>
+                  </Button>
 
-              {/* User Button */}
-              <UserButton
-                afterSignOutUrl="/"
-                appearance={{
-                  elements: {
-                    avatarBox: "w-9 h-9",
-                  },
-                }}
-              >
-                <UserButton.MenuItems>
-                  <UserButton.Link
-                    label="My Tickets"
-                    labelIcon={<Ticket size={16} />}
-                    href="/my-tickets"
-                  />
-                  <UserButton.Link
-                    label="My Events"
-                    labelIcon={<Building size={16} />}
-                    href="/my-events"
-                  />
-                  <UserButton.Action label="manageAccount" />
-                </UserButton.MenuItems>
-              </UserButton>
-            </Authenticated>
+                  {/* User Button */}
+                  <UserButton
+                    afterSignOutUrl="/"
+                    appearance={{
+                      elements: {
+                        avatarBox: "w-9 h-9",
+                      },
+                    }}
+                  >
+                    <UserButton.MenuItems>
+                      <UserButton.Link
+                        label="My Tickets"
+                        labelIcon={<Ticket size={16} />}
+                        href="/my-tickets"
+                      />
+                      <UserButton.Link
+                        label="My Events"
+                        labelIcon={<Building size={16} />}
+                        href="/my-events"
+                      />
+                      <UserButton.Action label="manageAccount" />
+                    </UserButton.MenuItems>
+                  </UserButton>
+                </SignedIn>
 
-            <Unauthenticated>
-              <SignInButton mode="modal">
-                <Button size="sm">Sign In</Button>
-              </SignInButton>
-            </Unauthenticated>
+                <SignedOut>
+                  <Button size="sm" onClick={() => clerk.openSignIn()}>
+                    Sign In
+                  </Button>
+                </SignedOut>
+              </>
+            )}
           </div>
         </div>
 
