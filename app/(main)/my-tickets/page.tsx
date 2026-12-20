@@ -168,7 +168,11 @@ export default function MyTicketsPage() {
               <div className="text-6xl mb-4">🎟️</div>
               <h2 className="text-2xl font-bold">No tickets yet</h2>
               <p className="text-muted-foreground">
-                Register for events to see your tickets here
+                Register for events to see your tickets here. Registered
+                without an account?{" "}
+                <Link href="/tickets/find" className="underline">
+                  Find your tickets
+                </Link>
               </p>
               <Button asChild className="gap-2">
                 <Link href="/explore">
