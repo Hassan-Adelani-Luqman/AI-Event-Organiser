@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { usePreloadedQuery, useQuery, type Preloaded } from "convex/react";
 import { formatEventDate, formatLocation, formatPrice } from "@/lib/format";
 import { useRouter } from "next/navigation";
@@ -51,6 +52,7 @@ export default function EventDetails({
   preloadedEvent: Preloaded<typeof api.events.getEventBySlug>;
 }) {
   const router = useRouter();
+  const t = useTranslations("Event");
   const { user, isLoaded: isClerkLoaded } = useUser();
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   // Read the clock once per visit (rendering must stay pure)
@@ -88,7 +90,7 @@ export default function EventDetails({
     } else {
       // Fallback: copy to clipboard
       navigator.clipboard.writeText(url);
-      toast.success("Link copied to clipboard!");
+      toast.success(t("linkCopied"));
     }
   };
 
@@ -109,7 +111,7 @@ export default function EventDetails({
   if (!event) {
     return (
       <p className="py-24 text-center text-muted-foreground">
-        This event is no longer available.
+        {t("unavailable")}
       </p>
     );
   }
@@ -170,7 +172,7 @@ export default function EventDetails({
             role="alert"
             className="mb-6 rounded-xl border border-red-500/40 bg-red-500/15 p-4 font-medium"
           >
-            This event has been cancelled by the organizer.
+            {t("cancelledBanner")}
           </div>
         )}
 
@@ -206,7 +208,7 @@ export default function EventDetails({
               }}
             >
               <CardContent className="pt-6">
-                <h2 className="text-2xl font-bold mb-4">About This Event</h2>
+                <h2 className="text-2xl font-bold mb-4">{t("about")}</h2>
                 <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
                   {event.description}
                 </p>
@@ -225,7 +227,7 @@ export default function EventDetails({
               <CardContent className="pt-6">
                 <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
                   <MapPin className="w-6 h-6 text-purple-500" />
-                  Location
+                  {t("location")}
                 </h2>
 
                 <div className="space-y-3">
@@ -238,13 +240,13 @@ export default function EventDetails({
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          Join online
+                          {t("joinOnline")}
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       </Button>
                     ) : (
                       <p className="text-sm text-muted-foreground">
-                        The link to join appears here once you register.
+                        {t("joinAfterRegistering")}
                       </p>
                     ))}
                   {event.address && (
@@ -259,7 +261,7 @@ export default function EventDetails({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        View on Map
+                        {t("viewOnMap")}
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     </Button>
@@ -278,7 +280,7 @@ export default function EventDetails({
               }}
             >
               <CardContent className="pt-6">
-                <h2 className="text-2xl font-bold mb-4">Organizer</h2>
+                <h2 className="text-2xl font-bold mb-4">{t("organizer")}</h2>
                 <div className="flex items-center gap-3">
                   <Avatar className="w-12 h-12">
                     <AvatarImage
@@ -292,7 +294,7 @@ export default function EventDetails({
                   <div>
                     <p className="font-semibold">{event.organizerName}</p>
                     <p className="text-sm text-muted-foreground">
-                      Event Organizer
+                      {t("organizerRole")}
                     </p>
                   </div>
                 </div>
@@ -313,15 +315,15 @@ export default function EventDetails({
               <CardContent className="p-6 space-y-4">
                 {/* Price */}
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Price</p>
+                  <p className="text-sm text-muted-foreground mb-1">{t("price")}</p>
                   <p className="text-3xl font-bold">
                     {event.ticketType === "free"
-                      ? "Free"
+                      ? t("free")
                       : formatPrice(event.ticketPrice ?? 0, event.currency)}
                   </p>
                   {event.ticketType === "paid" && (
                     <p className="text-xs text-muted-foreground mt-1">
-                      Pay at event offline
+                      {t("payAtEvent")}
                     </p>
                   )}
                 </div>
@@ -333,7 +335,7 @@ export default function EventDetails({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Users className="w-4 h-4" />
-                      <span className="text-sm">Attendees</span>
+                      <span className="text-sm">{t("attendees")}</span>
                     </div>
                     <p className="font-semibold">
                       {event.registrationCount} / {event.capacity}
@@ -343,7 +345,7 @@ export default function EventDetails({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Calendar className="w-4 h-4" />
-                      <span className="text-sm">Date</span>
+                      <span className="text-sm">{t("date")}</span>
                     </div>
                     <p className="font-semibold text-sm">
                       {formatEventDate(
@@ -357,7 +359,7 @@ export default function EventDetails({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Clock className="w-4 h-4" />
-                      <span className="text-sm">Time</span>
+                      <span className="text-sm">{t("time")}</span>
                     </div>
                     <p className="font-semibold text-sm">
                       {formatEventDate(
@@ -374,21 +376,21 @@ export default function EventDetails({
                 {/* Registration Button */}
                 {event.cancelledAt && !isOrganizer ? (
                   <Button className="w-full" disabled>
-                    Event Cancelled
+                    {t("cancelled")}
                   </Button>
                 ) : isOrganizer ? (
                   <Button
                     className="w-full"
                     onClick={() => router.push(`/my-events/${event._id}`)}
                   >
-                    Manage Event
+                    {t("manage")}
                   </Button>
                 ) : isRegistered || isGuestRegistered ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-green-600 bg-green-50 p-3 rounded-lg">
                       <CheckCircle className="w-5 h-5" />
                       <span className="font-medium">
-                        You&apos;re registered!
+                        {t("registered")}
                       </span>
                     </div>
                     <Button
@@ -402,22 +404,22 @@ export default function EventDetails({
                       }
                     >
                       <Ticket className="w-4 h-4" />
-                      View Ticket
+                      {t("viewTicket")}
                     </Button>
                   </div>
                 ) : isEventPast ? (
                   <Button className="w-full" disabled>
-                    Event Ended
+                    {t("ended")}
                   </Button>
                 ) : isEventFull ? (
                   <Button className="w-full" disabled>
-                    Event Full
+                    {t("full")}
                   </Button>
                 ) : (
                   <div className="space-y-2">
                     {hasCancelled && (
                       <p className="text-sm text-muted-foreground">
-                        You cancelled your registration.
+                        {t("youCancelled")}
                       </p>
                     )}
                     <Button
@@ -428,7 +430,7 @@ export default function EventDetails({
                       disabled={!isClerkLoaded}
                     >
                       <Ticket className="w-4 h-4" />
-                      {hasCancelled ? "Register Again" : "Register for Event"}
+                      {hasCancelled ? t("registerAgain") : t("register")}
                     </Button>
                   </div>
                 )}
@@ -440,7 +442,7 @@ export default function EventDetails({
                   onClick={handleShare}
                 >
                   <Share2 className="w-4 h-4" />
-                  Share Event
+                  {t("share")}
                 </Button>
                 <Button
                   variant="outline"
@@ -448,7 +450,7 @@ export default function EventDetails({
                   onClick={handleWhatsAppShare}
                 >
                   <MessageCircle className="w-4 h-4" />
-                  Share on WhatsApp
+                  {t("shareWhatsApp")}
                 </Button>
               </CardContent>
             </Card>

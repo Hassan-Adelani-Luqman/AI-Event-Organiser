@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
@@ -38,6 +39,7 @@ function googleCalendarUrl(event: {
 export default function TicketPage() {
   const params = useParams();
   const token = params.token as string;
+  const t = useTranslations("Tickets");
   const ticket = useQuery(api.registrations.getTicket, { token });
   const { mutate: cancelByToken } = useMutationState(api.registrations.cancelByToken);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -60,33 +62,33 @@ export default function TicketPage() {
   const handleCancel = async () => {
     try {
       await cancelByToken({ token });
-      toast.success("Registration cancelled");
+      toast.success(t("cancelled"));
     } catch (error) {
-      toast.error(getErrorMessage(error, "Couldn't cancel the registration"));
+      toast.error(getErrorMessage(error, t("cancelFailed")));
     }
   };
 
   return (
     <div className="mx-auto max-w-md space-y-6 px-6 pb-16">
       <div className="text-center">
-        <p className="text-sm text-muted-foreground">Ticket for</p>
+        <p className="text-sm text-muted-foreground">{t("ticketFor")}</p>
         <h1 className="text-3xl font-bold">{ticket.attendeeName}</h1>
       </div>
 
       {event.cancelledAt ? (
         <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-center">
-          This event has been cancelled by the organizer.
+          {t("eventCancelled")}
         </p>
       ) : isCancelled ? (
         <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-center">
-          You cancelled this registration.{" "}
+          {t("youCancelled")}{" "}
           <Link href={`/events/${event.slug}`} className="underline">
-            Register again
+            {t("registerAgain")}
           </Link>
         </p>
       ) : ticket.checkedIn ? (
         <p className="rounded-lg border border-green-500/40 bg-green-500/10 p-3 text-center">
-          You&apos;re checked in. Enjoy the event!
+          {t("checkedIn")}
         </p>
       ) : null}
 
@@ -95,10 +97,10 @@ export default function TicketPage() {
           <div className="rounded-lg bg-white p-6">
             <QRCode value={ticket.qrCode} size={220} level="H" />
           </div>
-          <p className="text-xs text-muted-foreground">Ticket code</p>
+          <p className="text-xs text-muted-foreground">{t("code")}</p>
           <p className="font-mono text-xs">{ticket.qrCode}</p>
           <p className="text-sm text-muted-foreground">
-            Show this QR code at the entrance.
+            {t("showQr")}
           </p>
         </div>
       )}
@@ -120,14 +122,14 @@ export default function TicketPage() {
           {ticket.onlineUrl && (
             <Button asChild className="w-full gap-2">
               <a href={ticket.onlineUrl} target="_blank" rel="noopener noreferrer">
-                Join online <ExternalLink className="h-4 w-4" />
+                {t("joinOnline")} <ExternalLink className="h-4 w-4" />
               </a>
             </Button>
           )}
           {isValid && (
             <Button asChild variant="outline" className="w-full gap-2">
               <a href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer">
-                <CalendarPlus className="h-4 w-4" /> Add to Google Calendar
+                <CalendarPlus className="h-4 w-4" /> {t("addToCalendar")}
               </a>
             </Button>
           )}
@@ -140,23 +142,23 @@ export default function TicketPage() {
           className="w-full text-red-400"
           onClick={() => setConfirmingCancel(true)}
         >
-          Cancel my registration
+          {t("cancel")}
         </Button>
       )}
 
       <p className="text-center text-xs text-muted-foreground">
-        Keep this link private: anyone with it can use or cancel the ticket.{" "}
+        {t("keepPrivate")}{" "}
         <Link href="/tickets/find" className="underline">
-          Find my other tickets
+          {t("findOthers")}
         </Link>
       </p>
 
       <ConfirmDialog
         open={confirmingCancel}
         onOpenChange={setConfirmingCancel}
-        title="Cancel your registration?"
-        description="Your ticket will stop working. You can register again later if there are still places."
-        confirmLabel="Cancel registration"
+        title={t("confirmTitle")}
+        description={t("confirmBody")}
+        confirmLabel={t("confirmButton")}
         onConfirm={handleCancel}
       />
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useProtectedQuery } from "@/hooks/use-protected-query";
 import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatEventDate, formatLocation } from "@/lib/format";
@@ -35,6 +36,7 @@ const hasEvent = (ticket: Ticket): ticket is TicketWithEvent =>
 
 export default function MyTicketsPage() {
   const router = useRouter();
+  const t = useTranslations("Tickets");
   const [selectedTicket, setSelectedTicket] = useState<TicketWithEvent | null>(
     null
   );
@@ -54,9 +56,9 @@ export default function MyTicketsPage() {
     if (!ticketToCancel) return;
     try {
       await cancelRegistration({ registrationId: ticketToCancel });
-      toast.success("Registration cancelled successfully.");
+      toast.success(t("cancelledSuccess"));
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to cancel registration"));
+      toast.error(getErrorMessage(error, t("cancelFailedMine")));
     }
   };
 
@@ -92,16 +94,16 @@ export default function MyTicketsPage() {
     <div className="min-h-screen pb-20 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">My Tickets</h1>
+          <h1 className="text-4xl font-bold mb-2">{t("myTitle")}</h1>
           <p className="text-muted-foreground">
-            View and manage your event registrations
+            {t("myBody")}
           </p>
         </div>
 
         {/* Upcoming Tickets */}
         {upcomingTickets.length > 0 && (
           <div className="mb-12">
-            <h2 className="text-2xl font-bold mb-4">Upcoming Events</h2>
+            <h2 className="text-2xl font-bold mb-4">{t("upcoming")}</h2>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {upcomingTickets.map((registration) => (
@@ -120,10 +122,9 @@ export default function MyTicketsPage() {
         {/* Cancelled Tickets */}
         {cancelledTickets.length > 0 && (
           <div className="mb-12">
-            <h2 className="text-2xl font-bold mb-4">Cancelled</h2>
+            <h2 className="text-2xl font-bold mb-4">{t("cancelledHeading")}</h2>
             <p className="text-muted-foreground mb-4">
-              Events you cancelled, or that their organizer called off. You can
-              register again for your own cancellations if there are places.
+              {t("cancelledBody")}
             </p>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -142,7 +143,7 @@ export default function MyTicketsPage() {
         {/* Past Tickets */}
         {pastTickets.length > 0 && (
           <div>
-            <h2 className="text-2xl font-bold mb-4">Past Events</h2>
+            <h2 className="text-2xl font-bold mb-4">{t("past")}</h2>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {pastTickets.map((registration) => (
@@ -164,17 +165,19 @@ export default function MyTicketsPage() {
           <Card className="p-12 text-center">
             <div className="max-w-md mx-auto space-y-4">
               <div className="text-6xl mb-4">🎟️</div>
-              <h2 className="text-2xl font-bold">No tickets yet</h2>
+              <h2 className="text-2xl font-bold">{t("emptyTitle")}</h2>
               <p className="text-muted-foreground">
-                Register for events to see your tickets here. Registered
-                without an account?{" "}
-                <Link href="/tickets/find" className="underline">
-                  Find your tickets
-                </Link>
+                {t.rich("emptyBody", {
+                  find: (chunks) => (
+                    <Link href="/tickets/find" className="underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </p>
               <Button asChild className="gap-2">
                 <Link href="/explore">
-                  <Ticket className="w-4 h-4" /> Browse Events
+                  <Ticket className="w-4 h-4" /> {t("browse")}
                 </Link>
               </Button>
             </div>
@@ -185,9 +188,9 @@ export default function MyTicketsPage() {
       <ConfirmDialog
         open={ticketToCancel !== null}
         onOpenChange={(open) => !open && setTicketToCancel(null)}
-        title="Cancel your registration?"
-        description="Your ticket will stop working. You can register again later if there are still places."
-        confirmLabel="Cancel registration"
+        title={t("confirmTitle")}
+        description={t("confirmBody")}
+        confirmLabel={t("confirmButton")}
         onConfirm={handleCancelRegistration}
       />
 
@@ -199,7 +202,7 @@ export default function MyTicketsPage() {
         >
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Your Ticket</DialogTitle>
+              <DialogTitle>{t("yourTicket")}</DialogTitle>
             </DialogHeader>
 
             <div className="space-y-4">
@@ -217,7 +220,7 @@ export default function MyTicketsPage() {
               </div>
 
               <div className="text-center">
-                <p className="text-xs text-muted-foreground mb-1">Ticket ID</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("ticketId")}</p>
                 <p className="font-mono text-sm">{selectedTicket.qrCode}</p>
               </div>
 
@@ -237,7 +240,7 @@ export default function MyTicketsPage() {
               </div>
 
               <p className="text-xs text-muted-foreground text-center">
-                Show this QR code at the event entrance for check-in
+                {t("showQrCheckIn")}
               </p>
             </div>
           </DialogContent>

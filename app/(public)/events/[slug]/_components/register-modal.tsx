@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatPrice } from "@/lib/format";
 import { useState } from "react";
@@ -37,6 +38,7 @@ export default function RegisterModal({
   onClose,
 }: RegisterModalProps) {
   const router = useRouter();
+  const t = useTranslations("Register");
   const { user, isSignedIn } = useUser();
   const clerk = useClerk();
   // Without an account, register as a guest: the ticket arrives by email
@@ -58,7 +60,7 @@ export default function RegisterModal({
     e.preventDefault();
 
     if (!name.trim() || !email.trim()) {
-      toast.error("Please fill in all fields");
+      toast.error(t("fillAll"));
       return;
     }
 
@@ -79,9 +81,9 @@ export default function RegisterModal({
       }
 
       setIsSuccess(true);
-      toast.success("Registration successful! 🎉");
+      toast.success(t("success"));
     } catch (error) {
-      toast.error(getErrorMessage(error, "Registration failed"));
+      toast.error(getErrorMessage(error, t("failed")));
     }
   };
 
@@ -100,20 +102,19 @@ export default function RegisterModal({
               <CheckCircle className="w-8 h-8 text-green-600" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold mb-2">You&apos;re All Set!</h2>
+              <h2 className="text-2xl font-bold mb-2">{t("doneTitle")}</h2>
               <p className="text-muted-foreground">
-                We&apos;ve emailed your ticket to {email.trim()}. Show its QR
-                code at the door.
+                {t("doneBody", { email: email.trim() })}
               </p>
             </div>
             <Separator />
             <div className="w-full space-y-2">
               <Button className="w-full gap-2" onClick={handleViewTicket}>
                 <Ticket className="w-4 h-4" />
-                View My Ticket
+                {t("viewTicket")}
               </Button>
               <Button variant="outline" className="w-full" onClick={onClose}>
-                Close
+                {t("close")}
               </Button>
             </div>
           </div>
@@ -127,9 +128,9 @@ export default function RegisterModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Register for Event</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            Fill in your details to register for {event.title}
+            {t("description", { title: event.title })}
           </DialogDescription>
         </DialogHeader>
 
@@ -139,11 +140,13 @@ export default function RegisterModal({
             <p className="font-semibold">{event.title}</p>
             <p className="text-sm text-muted-foreground">
               {event.ticketType === "free" ? (
-                "Free Event"
+                t("freeEvent")
               ) : (
                 <span>
-                  Price: {formatPrice(event.ticketPrice ?? 0, event.currency)}{" "}
-                  <span className="text-xs">(Pay at venue)</span>
+                  {t("price", {
+                    price: formatPrice(event.ticketPrice ?? 0, event.currency),
+                  })}{" "}
+                  <span className="text-xs">{t("payAtVenue")}</span>
                 </span>
               )}
             </p>
@@ -151,26 +154,26 @@ export default function RegisterModal({
 
           {/* Name */}
           <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
+            <Label htmlFor="name">{t("name")}</Label>
             <Input
               id="name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="John Doe"
+              placeholder={t("namePlaceholder")}
               required
             />
           </div>
 
           {/* Email */}
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("email")}</Label>
             <Input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="john@example.com"
+              placeholder={t("emailPlaceholder")}
               required
             />
           </div>
@@ -178,7 +181,8 @@ export default function RegisterModal({
           {/* Phone */}
           <div className="space-y-2">
             <Label htmlFor="phone">
-              Phone <span className="text-muted-foreground">(optional)</span>
+              {t("phone")}{" "}
+              <span className="text-muted-foreground">{t("optional")}</span>
             </Label>
             <Input
               id="phone"
@@ -187,7 +191,7 @@ export default function RegisterModal({
               autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="078 123 4567"
+              placeholder={t("phonePlaceholder")}
             />
           </div>
 
@@ -200,20 +204,20 @@ export default function RegisterModal({
               checked={marketingOptIn}
               onChange={(e) => setMarketingOptIn(e.target.checked)}
             />
-            Email me about other events from this organizer
+            {t("marketing")}
           </label>
           <p className="text-xs text-muted-foreground">
-            We&apos;ll email your ticket and reminders for this event.
+            {t("emailNote")}
             {isGuest && (
               <>
                 {" "}
-                No account needed.{" "}
+                {t("noAccount")}{" "}
                 <button
                   type="button"
                   className="underline"
                   onClick={() => clerk.openSignIn()}
                 >
-                  Sign in instead
+                  {t("signIn")}
                 </button>
               </>
             )}
@@ -228,18 +232,18 @@ export default function RegisterModal({
               className="flex-1"
               disabled={isLoading}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button type="submit" className="flex-1 gap-2" disabled={isLoading}>
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Registering...
+                  {t("registering")}
                 </>
               ) : (
                 <>
                   <Ticket className="w-4 h-4" />
-                  Register
+                  {t("submit")}
                 </>
               )}
             </Button>
