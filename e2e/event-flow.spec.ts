@@ -49,8 +49,11 @@ test("organizer creates an event, an attendee registers and is checked in", asyn
   await organizer.getByRole("button", { name: "View" }).click();
   await expect(organizer).toHaveURL(/\/events\//);
   const eventUrl = organizer.url();
-  // Times are shown in Kigali time
+  // Times are shown in Kigali time, and the organizer can manage it
   await expect(organizer.getByText("6:00 PM - 9:00 PM")).toBeVisible();
+  await expect(
+    organizer.getByRole("button", { name: "Manage Event" })
+  ).toBeVisible();
 
   // An attendee finds it and registers
   const attendee = await signedInPage(browser, ATTENDEE_EMAIL);
@@ -65,6 +68,23 @@ test("organizer creates an event, an attendee registers and is checked in", asyn
   await attendee.getByRole("button", { name: "View Ticket" }).click();
   await expect(attendee).toHaveURL(/\/my-tickets$/);
   await expect(attendee.getByText(title)).toBeVisible();
+
+  // ...cancels, which no longer locks them out, and registers again
+  await attendee
+    .locator('[data-slot="card"]', { hasText: title })
+    .getByRole("button", { name: "Cancel registration" })
+    .click();
+  await attendee
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Cancel registration" })
+    .click();
+  await expect(attendee.getByRole("heading", { name: "Cancelled" })).toBeVisible();
+  await attendee.goto(eventUrl);
+  await expect(attendee.getByText("You cancelled your registration.")).toBeVisible();
+  await attendee.getByRole("button", { name: "Register Again" }).click();
+  await attendee.getByLabel(/Phone/).fill("0788 123 456");
+  await attendee.getByRole("button", { name: "Register", exact: true }).click();
+  await expect(attendee.getByText("You're All Set!")).toBeVisible();
 
   // The organizer checks them in from the dashboard
   await organizer.goto(dashboardUrl);
