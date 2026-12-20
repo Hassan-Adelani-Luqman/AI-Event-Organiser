@@ -36,6 +36,8 @@ import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import QRScannerModal from "../_components/qr-scanner-modal";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { downloadCsv, toCsv } from "@/lib/csv";
+import { describeTimeLeft, isCheckInOpen } from "@/convex/lib/eventTime";
+import { useNow } from "@/hooks/use-now";
 import { formatRwandanPhoneLocal } from "@/convex/lib/phone";
 import { AttendeeCard } from "../_components/attendee-card";
 
@@ -47,6 +49,7 @@ export default function EventDashboardPage() {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showQRScanner, setShowQRScanner] = useState(false);
+  const now = useNow();
 
   // Fetch event dashboard data
   const dashboardData = useProtectedQuery(api.dashboard.getEventDashboard, {
@@ -122,6 +125,7 @@ export default function EventDashboardPage() {
   }
 
   const { event, stats } = dashboardData;
+  const timeLeft = describeTimeLeft(event, now);
 
   // Filter registrations based on active tab and search
   const filteredRegistrations = registrations?.filter((reg) => {
@@ -211,18 +215,21 @@ export default function EventDashboardPage() {
           </div>
         </div>
 
-        {/* Quick Actions - Show QR Scanner if event is today */}
-        {stats.isEventToday && !stats.isEventPast && (
+        {/* Check-in opens 2 hours before the start and runs until the end */}
+        {isCheckInOpen(event, now) ? (
           <Button
             size="lg"
-            // variant="outline"
             className="mb-8 w-full gap-2 h-10 bg-linear-to-r from-orange-500 via-pink-500 to-red-500 text-white hover:scale-[1.02]"
             onClick={() => setShowQRScanner(true)}
           >
             <QrCode className="w-6 h-6" />
             Scan QR Code to Check-In
           </Button>
-        )}
+        ) : now < event.startDate ? (
+          <p className="mb-8 text-sm text-muted-foreground">
+            The check-in scanner opens 2 hours before the event starts.
+          </p>
+        ) : null}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
@@ -259,8 +266,16 @@ export default function EventDashboardPage() {
                   <TrendingUp className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{formatPrice(stats.totalRevenue, event.currency)}</p>
-                  <p className="text-sm text-muted-foreground">Revenue</p>
+                  <p className="text-2xl font-bold">
+                    {formatPrice(stats.expectedRevenue, event.currency)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Expected at door
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatPrice(stats.collectedRevenue, event.currency)}{" "}
+                    collected so far
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -284,15 +299,9 @@ export default function EventDashboardPage() {
                 <Clock className="w-6 h-6 text-amber-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">
-                  {stats.isEventPast
-                    ? "Ended"
-                    : stats.hoursUntilEvent > 24
-                      ? `${Math.floor(stats.hoursUntilEvent / 24)}d`
-                      : `${stats.hoursUntilEvent}h`}
-                </p>
+                <p className="text-2xl font-bold">{timeLeft.value}</p>
                 <p className="text-sm text-muted-foreground">
-                  {stats.isEventPast ? "Event Over" : "Time Left"}
+                  {timeLeft.label}
                 </p>
               </div>
             </CardContent>

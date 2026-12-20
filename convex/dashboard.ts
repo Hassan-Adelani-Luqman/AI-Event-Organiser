@@ -1,5 +1,4 @@
 import { getOrganizedEvent } from "./lib/auth";
-import { dayKey } from "./lib/time";
 import { query } from "./_generated/server";
 import { v } from "convex/values";
 
@@ -27,32 +26,17 @@ export const getEventDashboard = query({
     ).length;
     const pendingCount = totalRegistrations - checkedInCount;
 
-    // Calculate revenue for paid events
-    let totalRevenue = 0;
-    if (event.ticketType === "paid" && event.ticketPrice) {
-      totalRevenue = checkedInCount * event.ticketPrice;
-    }
+    // Money is paid at the door: what to expect from everyone registered,
+    // and what's been collected from those checked in so far.
+    const price = event.ticketType === "paid" ? (event.ticketPrice ?? 0) : 0;
+    const expectedRevenue = totalRegistrations * price;
+    const collectedRevenue = checkedInCount * price;
 
     // Calculate check-in rate
     const checkInRate =
       totalRegistrations > 0
         ? Math.round((checkedInCount / totalRegistrations) * 100)
         : 0;
-
-    // Calculate time until event
-    const now = Date.now();
-    const timeUntilEvent = event.startDate - now;
-    const hoursUntilEvent = Math.max(
-      0,
-      Math.floor(timeUntilEvent / (1000 * 60 * 60))
-    );
-
-    // Compare calendar days in the event's time zone, not the server's
-    const today = dayKey(now, event.timezone);
-    const isEventToday =
-      today >= dayKey(event.startDate, event.timezone) &&
-      today <= dayKey(event.endDate, event.timezone);
-    const isEventPast = event.endDate < now;
 
     return {
       event,
@@ -62,10 +46,8 @@ export const getEventDashboard = query({
         pendingCount,
         capacity: event.capacity,
         checkInRate,
-        totalRevenue,
-        hoursUntilEvent,
-        isEventToday,
-        isEventPast,
+        expectedRevenue,
+        collectedRevenue,
       },
     };
   },
