@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 
 const isProtectedRoute = createRouteMatcher([
   "/my-events(.*)",
-  "/create-event(.*)",
   "/my-tickets(.*)",
 ]);
 

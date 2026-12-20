@@ -43,17 +43,18 @@ export default function Header() {
               <Link href="/explore">Explore</Link>
             </Button>
 
+            {/* Anyone can start an event; publishing asks them to sign in */}
+            <Button size="sm" asChild className="flex gap-2 mr-4">
+              <Link href="/create-event">
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Create Event</span>
+              </Link>
+            </Button>
+
             {/* Auth state can be known before hydration, so wait for it. */}
             {hydrated && (
               <>
                 <SignedIn>
-                  {/* Create Event Button */}
-                  <Button size="sm" asChild className="flex gap-2 mr-4">
-                    <Link href="/create-event">
-                      <Plus className="w-4 h-4" />
-                      <span className="hidden sm:inline">Create Event</span>
-                    </Link>
-                  </Button>
 
                   {/* User Button */}
                   <UserButton

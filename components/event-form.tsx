@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/incompatible-library */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -137,7 +137,39 @@ type EventFormProps = {
   showAiGenerator?: boolean;
   /** Save the event; throw to keep the form open and show the error. */
   onSubmit: (event: EventFormSubmission) => Promise<void>;
+  /**
+   * When set, the form is saved in this browser as you type (under this
+   * key) and restored next time, e.g. while signing in to publish.
+   */
+  draftKey?: string;
+  /**
+   * Called instead of saving, generating with AI or picking a photo when
+   * signing in is needed first; return true to carry on.
+   */
+  ensureSignedIn?: () => boolean;
 };
+
+type Draft = Partial<Record<keyof EventFormInput, unknown>>;
+
+function readDraft(key: string): Partial<EventFormInput> | null {
+  try {
+    const draft = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null;
+    if (!draft) return null;
+    const toDate = (value: unknown) =>
+      typeof value === "string" ? new Date(value) : undefined;
+    return {
+      ...(draft as Partial<EventFormInput>),
+      startDate: toDate(draft.startDate),
+      endDate: toDate(draft.endDate),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearDraft(key: string) {
+  localStorage.removeItem(key);
+}
 
 /** Form values for an existing event (dates as Kigali calendar days). */
 export function eventToFormValues(event: Doc<"events">): Partial<EventFormInput> {
@@ -175,6 +207,8 @@ export default function EventForm({
   initialValues,
   showAiGenerator = false,
   onSubmit: saveEvent,
+  draftKey,
+  ensureSignedIn = () => true,
 }: EventFormProps) {
   const [showImagePicker, setShowImagePicker] = useState(false);
 
@@ -183,6 +217,8 @@ export default function EventForm({
     handleSubmit,
     watch,
     setValue,
+    reset,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -199,6 +235,18 @@ export default function EventForm({
       ...initialValues,
     },
   });
+
+  // Restore a saved draft after the first render (localStorage isn't
+  // available while rendering on the server), then keep saving it
+  useEffect(() => {
+    if (!draftKey) return;
+    const draft = readDraft(draftKey);
+    if (draft) reset({ ...getValues(), ...draft });
+    const subscription = watch((values) =>
+      localStorage.setItem(draftKey, JSON.stringify(values))
+    );
+    return () => subscription.unsubscribe();
+  }, [draftKey, reset, getValues, watch]);
 
   const themeColor = watch("themeColor");
   const ticketType = watch("ticketType");
@@ -313,7 +361,10 @@ export default function EventForm({
           <h1 className="text-4xl font-bold">{heading}</h1>
         </div>
         {showAiGenerator && (
-          <AIEventCreator onEventGenerated={handleAIGenerate} />
+          <AIEventCreator
+            onEventGenerated={handleAIGenerate}
+            canOpen={ensureSignedIn}
+          />
         )}
       </div>
 
@@ -322,7 +373,7 @@ export default function EventForm({
         <div className="space-y-6">
           <div
             className="aspect-square w-full rounded-xl overflow-hidden flex items-center justify-center cursor-pointer border"
-            onClick={() => setShowImagePicker(true)}
+            onClick={() => ensureSignedIn() && setShowImagePicker(true)}
           >
             {coverImage ? (
               <Image
@@ -361,7 +412,18 @@ export default function EventForm({
         </div>
 
         {/* RIGHT: Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        <form
+          onSubmit={(e) => {
+            // Ask a signed-out visitor to sign in before showing what's
+            // missing; their draft is kept either way
+            if (!ensureSignedIn()) {
+              e.preventDefault();
+              return;
+            }
+            void handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-8"
+        >
           {/* Title */}
           <div>
             <Input

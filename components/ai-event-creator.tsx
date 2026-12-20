@@ -20,8 +20,11 @@ import { getErrorMessage } from "@/lib/utils";
 
 export default function AIEventCreator({
   onEventGenerated,
+  canOpen = () => true,
 }: {
   onEventGenerated: (data: GeneratedEvent) => void;
+  /** Called before opening; return false to keep it closed (e.g. to sign in first). */
+  canOpen?: () => boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
@@ -51,7 +54,10 @@ export default function AIEventCreator({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => setIsOpen(open ? canOpen() : false)}
+    >
       <DialogTrigger asChild>
         <Button variant="outline" className="gap-2">
           <Sparkles className="w-4 h-4" />
