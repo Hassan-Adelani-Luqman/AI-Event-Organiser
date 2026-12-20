@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import Link from "next/link";
 import EventCard from "@/components/event-card";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 type Ticket = FunctionReturnType<
   typeof api.registrations.getMyRegistrations
@@ -42,18 +43,16 @@ export default function MyTicketsPage() {
   const registrations = useProtectedQuery(api.registrations.getMyRegistrations);
   const isLoading = registrations === undefined;
 
-  const { mutate: cancelRegistration, isPending: isCancelling } = useMutationState(
+  const { mutate: cancelRegistration } = useMutationState(
     api.registrations.cancelRegistration
   );
+  const [ticketToCancel, setTicketToCancel] =
+    useState<Id<"registrations"> | null>(null);
 
-  const handleCancelRegistration = async (
-    registrationId: Id<"registrations">
-  ) => {
-    if (!window.confirm("Are you sure you want to cancel this registration?"))
-      return;
-
+  const handleCancelRegistration = async () => {
+    if (!ticketToCancel) return;
     try {
-      await cancelRegistration({ registrationId });
+      await cancelRegistration({ registrationId: ticketToCancel });
       toast.success("Registration cancelled successfully.");
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to cancel registration"));
@@ -100,7 +99,7 @@ export default function MyTicketsPage() {
                   event={registration.event}
                   action="ticket"
                   onClick={() => setSelectedTicket(registration)}
-                  onDelete={() => handleCancelRegistration(registration._id)}
+                  onDelete={() => setTicketToCancel(registration._id)}
                 />
               ))}
             </div>
@@ -143,6 +142,15 @@ export default function MyTicketsPage() {
           </Card>
         )}
       </div>
+
+      <ConfirmDialog
+        open={ticketToCancel !== null}
+        onOpenChange={(open) => !open && setTicketToCancel(null)}
+        title="Cancel your registration?"
+        description="Your ticket will stop working. You can register again later if there are still places."
+        confirmLabel="Cancel registration"
+        onConfirm={handleCancelRegistration}
+      />
 
       {/* QR Code Modal */}
       {selectedTicket && (

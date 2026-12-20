@@ -2,6 +2,7 @@
 
 import { useProtectedQuery } from "@/hooks/use-protected-query";
 import { useMutationState } from "@/hooks/use-mutation-state";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import { getErrorMessage } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import EventCard from "@/components/event-card";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 export default function MyEventsPage() {
   const router = useRouter();
@@ -20,16 +22,14 @@ export default function MyEventsPage() {
   const events = useProtectedQuery(api.events.getMyEvents);
   const isLoading = events === undefined;
   const { mutate: deleteEvent } = useMutationState(api.events.deleteEvent);
+  const [eventToDelete, setEventToDelete] = useState<Id<"events"> | null>(
+    null
+  );
 
-  const handleDelete = async (eventId: Id<"events">) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this event? This action cannot be undone and will permanently delete the event and all associated registrations."
-    );
-
-    if (!confirmed) return;
-
+  const handleDelete = async () => {
+    if (!eventToDelete) return;
     try {
-      await deleteEvent({ eventId });
+      await deleteEvent({ eventId: eventToDelete });
       toast.success("Event deleted successfully");
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to delete event"));
@@ -83,12 +83,20 @@ export default function MyEventsPage() {
                 event={event}
                 action="event"
                 onClick={() => handleEventClick(event._id)}
-                onDelete={handleDelete}
+                onDelete={setEventToDelete}
               />
             ))}
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={eventToDelete !== null}
+        onOpenChange={(open) => !open && setEventToDelete(null)}
+        title="Delete this event?"
+        description="This permanently deletes the event and all of its registrations. It can't be undone."
+        confirmLabel="Delete event"
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

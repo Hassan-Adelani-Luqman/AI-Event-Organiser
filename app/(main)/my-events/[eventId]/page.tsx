@@ -34,6 +34,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import QRScannerModal from "../_components/qr-scanner-modal";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AttendeeCard } from "../_components/attendee-card";
 
 export default function EventDashboardPage() {
@@ -63,12 +64,10 @@ export default function EventDashboardPage() {
     api.events.deleteEvent
   );
 
-  const handleDelete = async () => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this event? This action cannot be undone and will permanently delete the event and all associated registrations."
-    );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-    if (!confirmed || !dashboardData) return;
+  const handleDelete = async () => {
+    if (!dashboardData) return;
 
     try {
       await deleteEvent({ eventId: dashboardData.event._id });
@@ -209,7 +208,7 @@ export default function EventDashboardPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleDelete}
+              onClick={() => setConfirmingDelete(true)}
               disabled={isDeleting}
               className="text-red-500 hover:text-red-600 gap-2 flex-1"
             >
@@ -362,6 +361,15 @@ export default function EventDashboardPage() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title="Delete this event?"
+        description="This permanently deletes the event and all of its registrations. It can't be undone."
+        confirmLabel="Delete event"
+        onConfirm={handleDelete}
+      />
 
       {/* QR Scanner Modal */}
       {showQRScanner && (
