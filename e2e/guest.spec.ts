@@ -54,6 +54,8 @@ test("find my tickets never reveals whether an email has tickets", async ({ page
 test("anyone can start an event; the draft survives signing in", async ({ page }) => {
   const title = `Draft Before Sign In ${Date.now()}`;
   await page.goto("/create-event");
+  // Clerk has loaded once the header offers Sign In
+  await expect(page.getByRole("button", { name: "Sign In" })).toBeVisible();
   await page.getByPlaceholder("Event Name").fill(title);
 
   // Publishing asks for sign-in instead of losing the work

@@ -226,6 +226,8 @@ test("online events share their link only with registered attendees", async ({
 test("the cover photo picker credits the photographer", async ({ browser }) => {
   const organizer = await signedInPage(browser, ORGANIZER_EMAIL);
   await organizer.goto("/create-event");
+  // Wait for Clerk to load, as the picker needs to know who's signed in
+  await expect(organizer.getByRole("button", { name: "Open user menu" })).toBeVisible();
   await organizer.getByText("Click to add cover image").click();
 
   const dialog = organizer.getByRole("dialog", { name: "Choose Cover Image" });
