@@ -29,7 +29,9 @@ describe("validateEventInput", () => {
     ["script venue", { venue: "javascript:alert(1)" }, /https/],
     ["bad colour", { themeColor: "red" }, /hex/],
     ["bad time zone", { timezone: "Mars/Olympus" }, /time zone/],
-    ["blank city", { city: "  " }, /City/],
+    ["unknown city", { citySlug: "gurugram" }, /valid city/],
+    ["city in the wrong province", { province: "northern" }, /valid city/],
+    ["district outside the city", { district: "musanze" }, /valid city/],
   ])("rejects %s", (_name, overrides, message) => {
     expect(() => check(overrides)).toThrow(message);
   });

@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/purity */
 "use client";
 
+import { formatLocation } from "@/lib/format";
 import { useParams, useRouter } from "next/navigation";
 import { notFound } from "next/navigation";
 import { useState } from "react";
@@ -180,7 +181,7 @@ export default function EventDetailPage() {
 
                 <div className="space-y-3">
                   <p className="font-medium">
-                    {event.city}, {event.state || event.country}
+                    {formatLocation(event)}
                   </p>
                   {event.address && (
                     <p className="text-sm text-muted-foreground">

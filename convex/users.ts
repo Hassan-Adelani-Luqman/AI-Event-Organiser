@@ -2,6 +2,7 @@ import { getCurrentUser as loadCurrentUser, requireUser } from "./lib/auth";
 import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import { isCategoryId } from "./lib/constants";
+import { isValidLocation } from "./lib/locations";
 import type { Doc } from "./_generated/dataModel";
 
 // Store or update user from Clerk
@@ -71,9 +72,8 @@ const MIN_INTERESTS = 3;
 export const completeOnboarding = mutation({
   args: {
     location: v.object({
-      city: v.string(),
-      state: v.optional(v.string()), // Added state field
-      country: v.string(),
+      province: v.string(),
+      citySlug: v.string(),
     }),
     interests: v.array(v.string()), // Min 3 categories
   },
@@ -86,18 +86,13 @@ export const completeOnboarding = mutation({
         `Choose at least ${MIN_INTERESTS} interests from the list`
       );
     }
-    const city = args.location.city.trim();
-    const country = args.location.country.trim();
-    if (!city || !country) {
+    const { province, citySlug } = args.location;
+    if (!isValidLocation(province, citySlug)) {
       throw new ConvexError("Please choose your city");
     }
 
     await ctx.db.patch(user._id, {
-      location: {
-        city,
-        state: args.location.state?.trim() || undefined,
-        country,
-      },
+      location: { province, citySlug },
       interests,
       hasCompletedOnboarding: true,
       updatedAt: Date.now(),

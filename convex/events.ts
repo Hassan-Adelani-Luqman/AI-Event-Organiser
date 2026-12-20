@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireUser } from "./lib/auth";
+import { REGION } from "./lib/region";
 import { eventInputFields, validateEventInput } from "./lib/validation";
 
 function slugify(title: string) {
@@ -22,6 +23,8 @@ export const createEvent = mutation({
 
     return await ctx.db.insert("events", {
       ...input,
+      country: REGION.countryCode,
+      currency: REGION.currency,
       slug: slugify(input.title),
       organizerId: user._id,
       organizerName: user.name,

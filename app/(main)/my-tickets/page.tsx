@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/purity */
 "use client";
 
+import { formatLocation } from "@/lib/format";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -183,12 +184,7 @@ export default function MyTicketsPage() {
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4" />
                   <span>
-                    {selectedTicket.event.locationType === "online"
-                      ? "Online Event"
-                      : `${selectedTicket.event.city}, ${
-                          selectedTicket.event.state ||
-                          selectedTicket.event.country
-                        }`}
+                    {formatLocation(selectedTicket.event)}
                   </span>
                 </div>
               </div>

@@ -44,25 +44,19 @@ export const getPopularEvents = query({
   },
 });
 
-// Open events in a city (matching the state too when given)
-export const getEventsByLocation = query({
+// Open events in a city, soonest first
+export const getEventsByCity = query({
   args: {
-    city: v.optional(v.string()),
-    state: v.optional(v.string()),
+    citySlug: v.string(),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const city = args.city?.toLowerCase();
-    const state = args.state?.toLowerCase();
-
-    const events = await openEvents(ctx, Date.now()).take(SCAN_LIMIT);
-    return events
-      .filter(
-        (e) =>
-          (!city || e.city.toLowerCase() === city) &&
-          (!state || e.state?.toLowerCase() === state)
+    return await ctx.db
+      .query("events")
+      .withIndex("by_city_end", (q) =>
+        q.eq("citySlug", args.citySlug).gte("endDate", Date.now())
       )
-      .slice(0, args.limit ?? 4);
+      .take(args.limit ?? 4);
   },
 });
 

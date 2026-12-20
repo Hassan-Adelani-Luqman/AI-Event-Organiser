@@ -14,11 +14,11 @@ export default defineSchema({
     hasCompletedOnboarding: v.boolean(),
 
     // Attendee preferences (from onboarding)
+    // Slugs from lib/locations
     location: v.optional(
       v.object({
-        city: v.string(),
-        state: v.optional(v.string()), // Added state field
-        country: v.string(),
+        province: v.string(),
+        citySlug: v.string(),
       })
     ),
     interests: v.optional(v.array(v.string())), // Min 3 categories
@@ -51,14 +51,17 @@ export default defineSchema({
     locationType: v.union(v.literal("physical"), v.literal("online")),
     venue: v.optional(v.string()),
     address: v.optional(v.string()),
-    city: v.string(),
-    state: v.optional(v.string()), // Added state field
-    country: v.string(),
+    country: v.string(), // ISO code, e.g. "RW"
+    // Slugs from lib/locations; district narrows a city like Kigali
+    province: v.string(),
+    citySlug: v.string(),
+    district: v.optional(v.string()),
 
     // Capacity & Ticketing
     capacity: v.number(),
     ticketType: v.union(v.literal("free"), v.literal("paid")),
-    ticketPrice: v.optional(v.number()), // Paid at event offline
+    ticketPrice: v.optional(v.number()), // Whole units, paid at the event
+    currency: v.string(), // ISO code, e.g. "RWF"
     registrationCount: v.number(),
 
     // Customization
@@ -74,6 +77,7 @@ export default defineSchema({
     // "Open" events (not ended yet) are found by a range on endDate.
     .index("by_end_date", ["endDate"])
     .index("by_category_end", ["category", "endDate"])
+    .index("by_city_end", ["citySlug", "endDate"])
     .searchIndex("search_title", {
       searchField: "title",
       filterFields: ["category"],

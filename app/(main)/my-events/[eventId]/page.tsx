@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLocation } from "@/lib/format";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { notFound } from "next/navigation";
@@ -185,9 +186,7 @@ export default function EventDashboardPage() {
               <div className="flex items-center gap-1">
                 <MapPin className="w-4 h-4" />
                 <span>
-                  {event.locationType === "online"
-                    ? "Online"
-                    : `${event.city}, ${event.state || event.country}`}
+                  {formatLocation(event)}
                 </span>
               </div>
             </div>

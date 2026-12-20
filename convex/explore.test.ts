@@ -23,6 +23,8 @@ async function setup(events: Seed[]) {
     for (const seed of events) {
       await ctx.db.insert("events", {
         ...makeEventInput(now),
+        country: "RW",
+        currency: "RWF",
         slug: seed.title.toLowerCase().replace(/\W+/g, "-"),
         organizerId,
         organizerName: "Olu",
@@ -78,16 +80,22 @@ describe("explore", () => {
     expect(titles(events)).toEqual(["Jazz night"]);
   });
 
-  test("filters by city and state together", async () => {
+  test("filters by city", async () => {
     const { t } = await setup([
-      { title: "Maharashtra", city: "Aurangabad", state: "Maharashtra" },
-      { title: "Bihar", city: "Aurangabad", state: "Bihar" },
+      { title: "In Kigali", province: "kigali", citySlug: "kigali" },
+      { title: "In Musanze", province: "northern", citySlug: "musanze" },
+      {
+        title: "Ended in Musanze",
+        province: "northern",
+        citySlug: "musanze",
+        startDate: ago(5),
+        endDate: ago(2),
+      },
     ]);
-    const events = await t.query(api.explore.getEventsByLocation, {
-      city: "aurangabad",
-      state: "Bihar",
+    const events = await t.query(api.explore.getEventsByCity, {
+      citySlug: "musanze",
     });
-    expect(titles(events)).toEqual(["Bihar"]);
+    expect(titles(events)).toEqual(["In Musanze"]);
   });
 
   test("counts upcoming events per category", async () => {

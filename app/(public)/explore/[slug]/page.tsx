@@ -6,7 +6,7 @@ import { Loader2, MapPin } from "lucide-react";
 import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { CATEGORIES } from "@/lib/data";
-import { parseLocationSlug } from "@/lib/location-utils";
+import { getCity, getProvince } from "@/convex/lib/locations";
 import { Badge } from "@/components/ui/badge";
 import EventCard from "@/components/event-card";
 
@@ -19,13 +19,11 @@ export default function DynamicExplorePage() {
   const categoryInfo = CATEGORIES.find((cat) => cat.id === slug);
   const isCategory = !!categoryInfo;
 
-  // If not a category, validate location
-  const { city, state, isValid } = !isCategory
-    ? parseLocationSlug(slug)
-    : { city: null, state: null, isValid: true };
+  // Otherwise it must be a city (city and category slugs never overlap)
+  const city = isCategory ? undefined : getCity(slug);
+  const province = city ? getProvince(city.province) : undefined;
 
-  // If it's not a valid category and not a valid location, show 404
-  if (!isCategory && !isValid) {
+  if (!isCategory && !city) {
     notFound();
   }
 
@@ -35,8 +33,8 @@ export default function DynamicExplorePage() {
     isCategory ? { category: slug, limit: 50 } : "skip"
   );
   const { data: locationEvents, isLoading: loadingLocation } = useConvexQuery(
-    api.explore.getEventsByLocation,
-    !isCategory && city && state ? { city, state, limit: 50 } : "skip"
+    api.explore.getEventsByCity,
+    city ? { citySlug: city.slug, limit: 50 } : "skip"
   );
   const events = isCategory ? categoryEvents : locationEvents;
   const isLoading = isCategory ? loadingCategory : loadingLocation;
@@ -103,15 +101,19 @@ export default function DynamicExplorePage() {
         <div className="flex items-center gap-4 mb-4">
           <div className="text-6xl">📍</div>
           <div>
-            <h1 className="text-5xl md:text-6xl font-bold">Events in {city}</h1>
-            <p className="text-lg text-muted-foreground mt-2">{state}, India</p>
+            <h1 className="text-5xl md:text-6xl font-bold">
+              Events in {city?.name}
+            </h1>
+            <p className="text-lg text-muted-foreground mt-2">
+              {province?.name}, Rwanda
+            </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <Badge variant="secondary" className="gap-2">
             <MapPin className="w-3 h-3" />
-            {city}, {state}
+            {city?.name}
           </Badge>
           {events && events.length > 0 && (
             <p className="text-muted-foreground">
@@ -133,7 +135,7 @@ export default function DynamicExplorePage() {
         </div>
       ) : (
         <p className="text-muted-foreground">
-          No events in {city}, {state} yet.
+          No events in {city?.name} yet.
         </p>
       )}
     </>

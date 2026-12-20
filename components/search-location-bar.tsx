@@ -1,26 +1,18 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import type * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, MapPin, Calendar, Loader2 } from "lucide-react";
-import { State, City } from "country-state-city";
 import { format } from "date-fns";
-import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
+import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
-import { createLocationSlug } from "@/lib/location-utils";
+import { formatLocation } from "@/lib/format";
 import { getCategoryIcon } from "@/lib/data";
 
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from "@/components/ui/select";
+import { CitySelect } from "@/components/city-select";
 
 export default function SearchLocationBar() {
   const router = useRouter();
@@ -28,29 +20,15 @@ export default function SearchLocationBar() {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const { data: currentUser, isLoading } = useConvexQuery(
-    api.users.getCurrentUser
-  );
-  const { mutate: updateLocation } = useConvexMutation(
-    api.users.completeOnboarding
-  );
+  const { data: currentUser } = useConvexQuery(api.users.getCurrentUser);
+  // The city being browsed; starts at the user's saved city
+  const [browseCity, setBrowseCity] = useState<string>();
+  const selectedCity = browseCity ?? currentUser?.location?.citySlug;
 
   const { data: searchResults, isLoading: searchLoading } = useConvexQuery(
     api.search.searchEvents,
     searchQuery.trim().length >= 2 ? { query: searchQuery, limit: 5 } : "skip"
   );
-
-  const indianStates = useMemo(() => State.getStatesOfCountry("IN"), []);
-
-  const [selectedState, setSelectedState] = useState("");
-  const [selectedCity, setSelectedCity] = useState("");
-
-  useEffect(() => {
-    if (currentUser?.location) {
-      setSelectedState(currentUser.location.state || "");
-      setSelectedCity(currentUser.location.city || "");
-    }
-  }, [currentUser, isLoading]);
 
   function debounce<Args extends unknown[]>(
     func: (...args: Args) => void,
@@ -66,13 +44,6 @@ export default function SearchLocationBar() {
       timeout = setTimeout(later, wait);
     };
   }
-
-  const cities = useMemo(() => {
-    if (!selectedState) return [];
-    const state = indianStates.find((s) => s.name === selectedState);
-    if (!state) return [];
-    return City.getCitiesOfState("IN", state.isoCode);
-  }, [selectedState, indianStates]);
 
   const debouncedSetQuery = useRef(
     debounce((value: string) => setSearchQuery(value), 300)
@@ -90,19 +61,10 @@ export default function SearchLocationBar() {
     router.push(`/events/${slug}`);
   };
 
-  const handleLocationSelect = async (city: string, state: string) => {
-    try {
-      if (currentUser?.interests && currentUser?.location) {
-        await updateLocation({
-          location: { city, state, country: "India" },
-          interests: currentUser.interests,
-        });
-      }
-      const slug = createLocationSlug(city, state);
-      router.push(`/explore/${slug}`);
-    } catch (error) {
-      console.error("Failed to update location:", error);
-    }
+  // Browsing another city doesn't change the user's saved location
+  const handleCitySelect = (citySlug: string) => {
+    setBrowseCity(citySlug);
+    router.push(`/explore/${citySlug}`);
   };
 
   useEffect(() => {
@@ -167,7 +129,7 @@ export default function SearchLocationBar() {
                           </span>
                           <span className="flex items-center gap-1">
                             <MapPin className="w-3 h-3" />
-                            {event.city}
+                            {formatLocation(event)}
                           </span>
                         </div>
                       </div>
@@ -185,50 +147,14 @@ export default function SearchLocationBar() {
         )}
       </div>
 
-      {/* State Select */}
-      <Select
-        value={selectedState}
-        onValueChange={(value) => {
-          setSelectedState(value);
-          setSelectedCity("");
-        }}
-      >
-        <SelectTrigger className="w-32 h-9 border-l-0 rounded-none">
-          <SelectValue placeholder="State" />
-        </SelectTrigger>
-        <SelectContent>
-          {/* <SelectItem value="">State</SelectItem> */}
-          {indianStates.map((state) => (
-            <SelectItem key={state.isoCode} value={state.name}>
-              {state.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      {/* City Select */}
-      <Select
+      {/* City */}
+      <CitySelect
         value={selectedCity}
-        onValueChange={(value) => {
-          setSelectedCity(value);
-          if (value && selectedState) {
-            handleLocationSelect(value, selectedState);
-          }
-        }}
-        disabled={!selectedState}
-      >
-        <SelectTrigger className="w-32 h-9 rounded-none rounded-r-md ">
-          <SelectValue placeholder="City" />
-        </SelectTrigger>
-        <SelectContent>
-          {/* <SelectItem value="">City</SelectItem> */}
-          {cities.map((city) => (
-            <SelectItem key={city.name} value={city.name}>
-              {city.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        onChange={handleCitySelect}
+        placeholder="City"
+        aria-label="Browse events in a city"
+        className="w-36 h-9 border-l-0 rounded-none rounded-r-md"
+      />
     </div>
   );
 }

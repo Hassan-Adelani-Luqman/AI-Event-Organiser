@@ -6,7 +6,9 @@ import { Calendar, MapPin, Users, ArrowRight, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
-import { createLocationSlug } from "@/lib/location-utils";
+import { getCity } from "@/convex/lib/locations";
+import { REGION } from "@/convex/lib/region";
+import { formatLocation } from "@/lib/format";
 import Image from "next/image";
 
 import { Badge } from "@/components/ui/badge";
@@ -31,8 +33,11 @@ export default function ExplorePage() {
     Autoplay({ delay: 2000, stopOnInteraction: true })
   );
 
-  // Fetch current user for location
+  // The signed-in user's city, or Kigali for everyone else
   const { data: currentUser } = useConvexQuery(api.users.getCurrentUser);
+  const localCitySlug =
+    currentUser?.location?.citySlug ?? REGION.defaultCitySlug;
+  const localCityName = getCity(localCitySlug)?.name ?? "your area";
 
   // Fetch events
   const { data: featuredEvents, isLoading: loadingFeatured } = useConvexQuery(
@@ -41,12 +46,8 @@ export default function ExplorePage() {
   );
 
   const { data: localEvents, isLoading: loadingLocal } = useConvexQuery(
-    api.explore.getEventsByLocation,
-    {
-      city: currentUser?.location?.city || "Gurugram",
-      state: currentUser?.location?.state || "Haryana",
-      limit: 4,
-    }
+    api.explore.getEventsByCity,
+    { citySlug: localCitySlug, limit: 4 }
   );
 
   const { data: popularEvents, isLoading: loadingPopular } = useConvexQuery(
@@ -68,10 +69,7 @@ export default function ExplorePage() {
   };
 
   const handleViewLocalEvents = () => {
-    const city = currentUser?.location?.city || "Gurugram";
-    const state = currentUser?.location?.state || "Haryana";
-    const slug = createLocationSlug(city, state);
-    router.push(`/explore/${slug}`);
+    router.push(`/explore/${localCitySlug}`);
   };
 
   // Format categories with counts
@@ -98,7 +96,7 @@ export default function ExplorePage() {
         <h1 className="text-5xl md:text-6xl font-bold mb-4">Discover Events</h1>
         <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
           Explore featured events, find what&apos;s happening locally, or browse
-          events across India
+          events across Rwanda
         </p>
       </div>
 
@@ -135,7 +133,7 @@ export default function ExplorePage() {
                     <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-black/30" />
                     <div className="relative h-full flex flex-col justify-end p-8 md:p-12">
                       <Badge className="w-fit mb-4" variant="secondary">
-                        {event.city}, {event.state || event.country}
+                        {formatLocation(event)}
                       </Badge>
                       <h2 className="text-3xl md:text-5xl font-bold mb-3 text-white">
                         {event.title}
@@ -152,7 +150,9 @@ export default function ExplorePage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <MapPin className="w-4 h-4" />
-                          <span className="text-sm">{event.city}</span>
+                          <span className="text-sm">
+                            {formatLocation(event)}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Users className="w-4 h-4" />
@@ -179,7 +179,7 @@ export default function ExplorePage() {
             <div>
               <h2 className="text-3xl font-bold mb-1">Events Near You</h2>
               <p className="text-muted-foreground">
-                Happening in {currentUser?.location?.city || "your area"}
+                Happening in {localCityName}
               </p>
             </div>
             <Button
@@ -235,7 +235,7 @@ export default function ExplorePage() {
       {popularEvents && popularEvents.length > 0 && (
         <div className="mb-16">
           <div className="mb-6">
-            <h2 className="text-3xl font-bold mb-1">Popular Across India</h2>
+            <h2 className="text-3xl font-bold mb-1">Popular Across Rwanda</h2>
             <p className="text-muted-foreground">Trending events nationwide</p>
           </div>
 

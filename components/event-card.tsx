@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLocation } from "@/lib/format";
 import { Calendar, MapPin, Users, Trash2, X, QrCode, Eye } from "lucide-react";
 import type * as React from "react";
 import { format } from "date-fns";
@@ -65,7 +66,7 @@ export default function EventCard({
             <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
               <MapPin className="w-3 h-3" />
               <span className="line-clamp-1">
-                {event.locationType === "online" ? "Online Event" : event.city}
+                {formatLocation(event)}
               </span>
             </div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -127,9 +128,7 @@ export default function EventCard({
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4" />
             <span className="line-clamp-1">
-              {event.locationType === "online"
-                ? "Online Event"
-                : `${event.city}, ${event.state || event.country}`}
+              {formatLocation(event)}
             </span>
           </div>
           <div className="flex items-center gap-2">

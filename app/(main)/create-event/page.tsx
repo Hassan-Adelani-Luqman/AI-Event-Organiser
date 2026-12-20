@@ -1,13 +1,12 @@
 /* eslint-disable react-hooks/incompatible-library */
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format } from "date-fns";
-import { State, City } from "country-state-city";
 import { CalendarIcon, Loader2, Sparkles } from "lucide-react";
 import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
@@ -35,6 +34,8 @@ import {
 } from "@/components/ui/select";
 
 import UnsplashImagePicker from "@/components/unsplash-image-picker";
+import { CitySelect, DistrictSelect } from "@/components/city-select";
+import { getCity } from "@/convex/lib/locations";
 import AIEventCreator from "./_components/ai-event-creator";
 import type { GeneratedEvent } from "@/convex/lib/aiEvent";
 import { CATEGORIES } from "@/lib/data";
@@ -54,8 +55,8 @@ const eventSchema = z.object({
   locationType: z.enum(["physical", "online"]).default("physical"),
   venue: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   address: z.string().optional(),
-  city: z.string().min(1, "City is required"),
-  state: z.string().optional(),
+  citySlug: z.string().min(1, "City is required"),
+  district: z.string().optional(),
   capacity: z.number().min(1, "Capacity must be at least 1"),
   ticketType: z.enum(["free", "paid"]).default("free"),
   ticketPrice: z.number().optional(),
@@ -88,8 +89,7 @@ export default function CreateEventPage() {
       capacity: 50,
       themeColor: "#1e3a8a",
       category: "",
-      state: "",
-      city: "",
+      citySlug: "",
       startTime: "",
       endTime: "",
     },
@@ -97,18 +97,11 @@ export default function CreateEventPage() {
 
   const themeColor = watch("themeColor");
   const ticketType = watch("ticketType");
-  const selectedState = watch("state");
+  const citySlug = watch("citySlug");
   const startDate = watch("startDate");
   const endDate = watch("endDate");
   const coverImage = watch("coverImage");
 
-  const indianStates = useMemo(() => State.getStatesOfCountry("IN"), []);
-  const cities = useMemo(() => {
-    if (!selectedState) return [];
-    const st = indianStates.find((s) => s.name === selectedState);
-    if (!st) return [];
-    return City.getCitiesOfState("IN", st.isoCode);
-  }, [selectedState, indianStates]);
 
   // Color presets - all available to everyone
   const colorPresets = [
@@ -153,9 +146,9 @@ export default function CreateEventPage() {
         locationType: data.locationType,
         venue: data.venue || undefined,
         address: data.address || undefined,
-        city: data.city,
-        state: data.state || undefined,
-        country: "India",
+        province: getCity(data.citySlug)?.province ?? "",
+        citySlug: data.citySlug,
+        district: data.district,
         capacity: data.capacity,
         ticketType: data.ticketType,
         ticketPrice: data.ticketPrice || undefined,
@@ -359,56 +352,35 @@ export default function CreateEventPage() {
             <div className="grid grid-cols-2 gap-4">
               <Controller
                 control={control}
-                name="state"
+                name="citySlug"
                 render={({ field }) => (
-                  <Select
+                  <CitySelect
                     value={field.value}
-                    onValueChange={(val) => {
-                      field.onChange(val);
-                      setValue("city", "");
+                    onChange={(value) => {
+                      field.onChange(value);
+                      setValue("district", undefined);
                     }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select state" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {indianStates.map((s) => (
-                        <SelectItem key={s.isoCode} value={s.name}>
-                          {s.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    aria-label="City"
+                    className="w-full"
+                  />
                 )}
               />
-
               <Controller
                 control={control}
-                name="city"
+                name="district"
                 render={({ field }) => (
-                  <Select
+                  <DistrictSelect
+                    citySlug={citySlug}
                     value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={!selectedState}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue
-                        placeholder={
-                          selectedState ? "Select city" : "Select state first"
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cities.map((c) => (
-                        <SelectItem key={c.name} value={c.name}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={field.onChange}
+                    className="w-full"
+                  />
                 )}
               />
             </div>
+            {errors.citySlug && (
+              <p className="text-sm text-red-400">{errors.citySlug.message}</p>
+            )}
 
             <div className="space-y-2 mt-6">
               <Label className="text-sm">Venue Details</Label>
@@ -466,7 +438,7 @@ export default function CreateEventPage() {
             {ticketType === "paid" && (
               <Input
                 type="number"
-                placeholder="Ticket price ₹"
+                placeholder="Ticket price (RWF)"
                 {...register("ticketPrice", { valueAsNumber: true })}
               />
             )}

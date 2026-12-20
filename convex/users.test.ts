@@ -50,14 +50,14 @@ describe("users", () => {
     const asAlice = t.withIdentity(alice);
     await asAlice.mutation(api.users.store, {});
     await asAlice.mutation(api.users.completeOnboarding, {
-      location: { city: " Kigali ", country: "Rwanda" },
+      location: { province: "northern", citySlug: "musanze" },
       interests: ["tech", "music", "music", "food"],
     });
     const user = await asAlice.query(api.users.getCurrentUser, {});
     expect(user).toMatchObject({
       hasCompletedOnboarding: true,
       interests: ["tech", "music", "food"],
-      location: { city: "Kigali", country: "Rwanda" },
+      location: { province: "northern", citySlug: "musanze" },
     });
   });
 
@@ -65,7 +65,7 @@ describe("users", () => {
     const t = convexTest(schema, modules);
     const asAlice = t.withIdentity(alice);
     await asAlice.mutation(api.users.store, {});
-    const location = { city: "Kigali", country: "Rwanda" };
+    const location = { province: "kigali", citySlug: "kigali" };
     await expect(
       asAlice.mutation(api.users.completeOnboarding, {
         location,
@@ -78,5 +78,17 @@ describe("users", () => {
         interests: ["tech", "music", "astrology"],
       })
     ).rejects.toThrow(/at least 3/);
+  });
+
+  test("completeOnboarding rejects an unknown city", async () => {
+    const t = convexTest(schema, modules);
+    const asAlice = t.withIdentity(alice);
+    await asAlice.mutation(api.users.store, {});
+    await expect(
+      asAlice.mutation(api.users.completeOnboarding, {
+        location: { province: "southern", citySlug: "musanze" },
+        interests: ["tech", "music", "food"],
+      })
+    ).rejects.toThrow(/choose your city/);
   });
 });

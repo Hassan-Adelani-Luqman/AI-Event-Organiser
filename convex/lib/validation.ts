@@ -1,5 +1,6 @@
 import { ConvexError, v, type Infer } from "convex/values";
 import { isCategoryId } from "./constants";
+import { isValidLocation } from "./locations";
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -30,9 +31,9 @@ export const eventInputFields = {
   locationType: v.union(v.literal("physical"), v.literal("online")),
   venue: v.optional(v.string()),
   address: v.optional(v.string()),
-  city: v.string(),
-  state: v.optional(v.string()),
-  country: v.string(),
+  province: v.string(),
+  citySlug: v.string(),
+  district: v.optional(v.string()),
   capacity: v.number(),
   ticketType: v.union(v.literal("free"), v.literal("paid")),
   ticketPrice: v.optional(v.number()),
@@ -145,6 +146,11 @@ export function validateEventInput(
     ticketPrice = price;
   }
 
+  const district = input.district || undefined;
+  if (!isValidLocation(input.province, input.citySlug, district)) {
+    fail("Please choose a valid city");
+  }
+
   const venue = optionalText(input.venue, 2000, "Venue link");
   if (venue && !isHttpsUrl(venue)) fail("Venue link must be an https:// URL");
 
@@ -163,9 +169,7 @@ export function validateEventInput(
     tags,
     venue,
     address: optionalText(input.address, 300, "Address"),
-    city: requiredText(input.city, 100, "City"),
-    state: optionalText(input.state, 100, "State"),
-    country: requiredText(input.country, 100, "Country"),
+    district,
     ticketPrice,
     coverImage,
     themeColor,
