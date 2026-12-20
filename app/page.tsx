@@ -41,32 +41,13 @@ export default function LandingPage() {
           {/* Right - 3D Phone Mockup */}
           <div className="relative block">
             <Image
-              src="/hero.png"
-              // src="/hero.gif"
-              alt="react meetup"
-              width={700}
-              height={700}
+              src="/hero.webp"
+              alt="The Spott app showing an event on a phone"
+              width={1013}
+              height={1080}
               className="w-full h-auto"
               priority
             />
-            {/* <video
-              width="100%"
-              height="100%"
-              loop
-              playsInline
-              autoPlay
-              muted
-              className="w-full h-auto"
-            >
-              <source
-                src="https://cdn.lu.ma/landing/phone-dark.mp4"
-                type="video/mp4;codecs=hvc1"
-              />
-              <source
-                src="https://cdn.lu.ma/landing/phone-dark.webm"
-                type="video/webm"
-              />
-            </video> */}
           </div>
         </div>
       </section>

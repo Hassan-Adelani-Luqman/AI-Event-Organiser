@@ -92,7 +92,6 @@ export default function EventCard({
             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
             width={500}
             height={192}
-            priority
           />
         ) : (
           <div

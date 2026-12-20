@@ -22,11 +22,11 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center">
             <Image
-              src="/spott.png"
-              alt="Spott logo"
-              width={500}
-              height={500}
-              className="w-full h-11"
+              src="/spott.webp"
+              alt="Spott"
+              width={400}
+              height={180}
+              className="h-11 w-auto"
               priority
             />
             {/* <span className="text-purple-500 text-2xl font-bold">spott*</span> */}

@@ -380,9 +380,8 @@ export default function EventForm({
                 src={coverImage}
                 alt="Cover"
                 className="w-full h-full object-cover"
-                width={500} // Adjust width as needed
-                height={500} // Adjust height as needed
-                priority // Optional: prioritize loading this image
+                width={500}
+                height={500}
               />
             ) : (
               <span className="opacity-60 text-sm">

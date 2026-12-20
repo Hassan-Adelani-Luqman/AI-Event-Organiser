@@ -109,7 +109,7 @@ export default function ExplorePage() {
             onMouseLeave={() => autoplay.reset()}
           >
             <CarouselContent>
-              {featuredEvents.map((event) => (
+              {featuredEvents.map((event, index) => (
                 <CarouselItem key={event._id}>
                   <div
                     className="relative h-[400px] rounded-xl overflow-hidden cursor-pointer"
@@ -121,7 +121,7 @@ export default function ExplorePage() {
                         alt={event.title}
                         fill
                         className="object-cover"
-                        priority
+                        priority={index === 0}
                       />
                     ) : (
                       <div
