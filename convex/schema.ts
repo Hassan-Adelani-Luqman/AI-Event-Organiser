@@ -52,9 +52,10 @@ export default defineSchema({
     venue: v.optional(v.string()),
     address: v.optional(v.string()),
     country: v.string(), // ISO code, e.g. "RW"
-    // Slugs from lib/locations; district narrows a city like Kigali
-    province: v.string(),
-    citySlug: v.string(),
+    // Slugs from lib/locations; district narrows a city like Kigali.
+    // Optional for online events.
+    province: v.optional(v.string()),
+    citySlug: v.optional(v.string()),
     district: v.optional(v.string()),
 
     // Capacity & Ticketing
@@ -112,6 +113,13 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_event_user", ["eventId", "userId"])
     .index("by_qr_code", ["qrCode"]),
+
+  // Meeting links for online events, kept apart from the event so that
+  // queries listing events can't leak them (see events.getOnlineLink)
+  onlineLinks: defineTable({
+    eventId: v.id("events"),
+    url: v.string(),
+  }).index("by_event", ["eventId"]),
 
   // Fixed-window counters for rate-limited actions (see lib/rateLimit.ts)
   rateLimits: defineTable({

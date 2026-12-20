@@ -36,6 +36,30 @@ describe("validateEventInput", () => {
     expect(() => check(overrides)).toThrow(message);
   });
 
+  test("online events need an https meeting link but no city", () => {
+    const online = {
+      locationType: "online" as const,
+      province: undefined,
+      citySlug: undefined,
+      venue: "https://maps.example.com",
+    };
+    expect(() => check(online)).toThrow(/meeting link/);
+    expect(() => check({ ...online, onlineUrl: "http://meet.example.com" })).toThrow(
+      /https/
+    );
+    const result = check({ ...online, onlineUrl: "https://meet.example.com/abc" });
+    expect(result.onlineUrl).toBe("https://meet.example.com/abc");
+    expect(result.citySlug).toBeUndefined();
+    expect(result.venue).toBeUndefined();
+  });
+
+  test("in-person events need a city and never keep a meeting link", () => {
+    expect(() => check({ province: undefined, citySlug: undefined })).toThrow(
+      /valid city/
+    );
+    expect(check({ onlineUrl: "https://meet.example.com" }).onlineUrl).toBeUndefined();
+  });
+
   test("drops the price of a free event", () => {
     expect(check({ ticketType: "free", ticketPrice: 500 }).ticketPrice).toBeUndefined();
   });

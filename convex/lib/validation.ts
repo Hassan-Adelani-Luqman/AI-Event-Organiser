@@ -32,9 +32,10 @@ export const eventInputFields = {
   locationType: v.union(v.literal("physical"), v.literal("online")),
   venue: v.optional(v.string()),
   address: v.optional(v.string()),
-  province: v.string(),
-  citySlug: v.string(),
+  province: v.optional(v.string()),
+  citySlug: v.optional(v.string()),
   district: v.optional(v.string()),
+  onlineUrl: v.optional(v.string()),
   capacity: v.number(),
   ticketType: v.union(v.literal("free"), v.literal("paid")),
   ticketPrice: v.optional(v.number()),
@@ -147,12 +148,28 @@ export function validateEventInput(
     ticketPrice = price;
   }
 
+  const isOnline = input.locationType === "online";
+  const province = input.province || undefined;
+  const citySlug = input.citySlug || undefined;
   const district = input.district || undefined;
-  if (!isValidLocation(input.province, input.citySlug, district)) {
+  // Online events may name a city (e.g. where the host is) but needn't
+  const hasCity = province !== undefined || citySlug !== undefined;
+  if (
+    (!isOnline || hasCity) &&
+    !isValidLocation(province ?? "", citySlug ?? "", district)
+  ) {
     fail("Please choose a valid city");
   }
 
-  const venue = optionalText(input.venue, 2000, "Venue link");
+  const onlineUrl = optionalText(input.onlineUrl, 2000, "Meeting link");
+  if (isOnline && !onlineUrl) fail("Online events need a meeting link");
+  if (onlineUrl && !isHttpsUrl(onlineUrl)) {
+    fail("Meeting link must be an https:// URL");
+  }
+
+  const venue = isOnline
+    ? undefined
+    : optionalText(input.venue, 2000, "Venue link");
   if (venue && !isHttpsUrl(venue)) fail("Venue link must be an https:// URL");
 
   const coverImage = optionalText(input.coverImage, 2000, "Cover image");
@@ -169,8 +186,11 @@ export function validateEventInput(
     description,
     tags,
     venue,
-    address: optionalText(input.address, 300, "Address"),
+    address: isOnline ? undefined : optionalText(input.address, 300, "Address"),
+    province,
+    citySlug,
     district,
+    onlineUrl: isOnline ? onlineUrl : undefined,
     ticketPrice,
     coverImage,
     themeColor,

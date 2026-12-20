@@ -19,9 +19,13 @@ export default function EditEventPage() {
   // The dashboard query only returns events the signed-in user organizes
   const data = useProtectedQuery(api.dashboard.getEventDashboard, { eventId });
   const { mutate: updateEvent } = useMutationState(api.events.updateEvent);
+  const onlineUrl = useProtectedQuery(
+    api.events.getOnlineLink,
+    data ? { eventId: data.event._id } : "skip"
+  );
   const now = useNow();
 
-  if (data === undefined) {
+  if (data === undefined || (data !== null && onlineUrl === undefined)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
@@ -53,7 +57,7 @@ export default function EditEventPage() {
       heading="Edit Event"
       submitLabel="Save changes"
       pendingLabel="Saving..."
-      initialValues={eventToFormValues(event)}
+      initialValues={{ ...eventToFormValues(event), onlineUrl: onlineUrl ?? "" }}
       onSubmit={async (input) => {
         await updateEvent({ eventId: event._id, ...input });
         toast.success("Changes saved");

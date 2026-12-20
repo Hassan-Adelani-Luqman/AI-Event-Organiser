@@ -231,3 +231,59 @@ describe("cancelEvent and deleteEvent", () => {
     ).rejects.toThrow(/already cancelled/);
   });
 });
+
+describe("online events", () => {
+  test("only the organizer and confirmed attendees get the meeting link", async () => {
+    const { t, asOrganizer, asStranger } = await setup();
+    const eventId = await asOrganizer.mutation(
+      api.events.createEvent,
+      makeEventInput(Date.now(), {
+        locationType: "online",
+        province: undefined,
+        citySlug: undefined,
+        onlineUrl: "https://meet.example.com/abc",
+      })
+    );
+
+    // Not on the event itself, so listing queries can't leak it
+    const event = await t.query(api.events.getEventBySlug, {
+      slug: (await t.run((ctx) => ctx.db.get(eventId)))!.slug,
+    });
+    expect(JSON.stringify(event)).not.toContain("meet.example.com");
+
+    const link = { eventId };
+    expect(await asOrganizer.query(api.events.getOnlineLink, link)).toBe(
+      "https://meet.example.com/abc"
+    );
+    expect(await asStranger.query(api.events.getOnlineLink, link)).toBeNull();
+    expect(await t.query(api.events.getOnlineLink, link)).toBeNull();
+
+    const registrationId = await asStranger.mutation(
+      api.registrations.registerForEvent,
+      { eventId, attendeeName: "Sam", attendeeEmail: "sam@example.com" }
+    );
+    expect(await asStranger.query(api.events.getOnlineLink, link)).toBe(
+      "https://meet.example.com/abc"
+    );
+
+    await asStranger.mutation(api.registrations.cancelRegistration, {
+      registrationId,
+    });
+    expect(await asStranger.query(api.events.getOnlineLink, link)).toBeNull();
+  });
+
+  test("switching an event to in person removes its meeting link", async () => {
+    const { t, asOrganizer } = await setup();
+    const online = makeEventInput(Date.now(), {
+      locationType: "online",
+      onlineUrl: "https://meet.example.com/abc",
+    });
+    const eventId = await asOrganizer.mutation(api.events.createEvent, online);
+    await asOrganizer.mutation(api.events.updateEvent, {
+      eventId,
+      ...online,
+      locationType: "physical",
+    });
+    expect(await t.run((ctx) => ctx.db.query("onlineLinks").collect())).toEqual([]);
+  });
+});

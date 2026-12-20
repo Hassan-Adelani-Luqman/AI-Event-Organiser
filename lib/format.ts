@@ -32,13 +32,14 @@ export function formatEventDate(
 
 type Locatable = {
   locationType: "physical" | "online";
-  citySlug: string;
+  citySlug?: string;
   district?: string;
 };
 
 /** "Gasabo, Kigali", "Musanze" or "Online". */
 export function formatLocation(event: Locatable): string {
   if (event.locationType === "online") return "Online";
+  if (!event.citySlug) return REGION.countryName;
   const city = getCity(event.citySlug)?.name ?? event.citySlug;
   const district = event.district ? getDistrict(event.district) : undefined;
   return district && district.name !== city ? `${district.name}, ${city}` : city;

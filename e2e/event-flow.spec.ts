@@ -174,3 +174,51 @@ test("an organizer can edit their event", async ({ browser }) => {
   await organizer.getByRole("button", { name: "View" }).click();
   await expect(organizer.getByText("10:00 AM - 1:00 PM")).toBeVisible();
 });
+
+test("online events share their link only with registered attendees", async ({
+  browser,
+}) => {
+  const title = `E2E Online Talk ${Date.now()}`;
+  const link = "https://meet.example.com/spott-e2e";
+  const organizer = await signedInPage(browser, ORGANIZER_EMAIL);
+
+  await organizer.goto("/create-event");
+  await organizer.getByPlaceholder("Event Name").fill(title);
+  await pickNextMonth15th(organizer);
+  await organizer.locator('input[type="time"]').nth(0).fill("19:00");
+  await pickNextMonth15th(organizer);
+  await organizer.locator('input[type="time"]').nth(1).fill("20:00");
+  await organizer.getByRole("combobox").filter({ hasText: "Select category" }).click();
+  await organizer.getByRole("option", { name: /Technology/ }).click();
+  await organizer.getByLabel("Online").check();
+  await organizer.getByLabel("Meeting link").fill(link);
+  await organizer
+    .getByPlaceholder("Tell people about your event...")
+    .fill("An online talk about building for mobile-first audiences.");
+  await organizer.getByRole("button", { name: "Create Event" }).click();
+  await expect(organizer).toHaveURL(/\/my-events$/);
+  await organizer.getByText(title).click();
+  await expect(organizer).toHaveURL(/\/my-events\/[a-z0-9]+$/);
+  await organizer.getByRole("button", { name: "View" }).click();
+  await expect(organizer).toHaveURL(/\/events\//);
+  const eventUrl = organizer.url();
+  await expect(organizer.getByRole("link", { name: "Join online" })).toHaveAttribute(
+    "href",
+    link
+  );
+
+  const attendee = await signedInPage(browser, ATTENDEE_EMAIL);
+  await attendee.goto(eventUrl);
+  await expect(
+    attendee.getByText("The link to join appears here once you register.")
+  ).toBeVisible();
+  await expect(attendee.getByRole("link", { name: "Join online" })).toHaveCount(0);
+
+  await attendee.getByRole("button", { name: "Register for Event" }).click();
+  await attendee.getByRole("button", { name: "Register", exact: true }).click();
+  await attendee.getByRole("button", { name: "Close" }).first().click();
+  await expect(attendee.getByRole("link", { name: "Join online" })).toHaveAttribute(
+    "href",
+    link
+  );
+});

@@ -61,6 +61,11 @@ export default function EventDetailPage() {
     api.registrations.checkRegistration,
     event?._id ? { eventId: event._id } : "skip"
   );
+  // Only the organizer and registered attendees get the meeting link
+  const onlineUrl = useQuery(
+    api.events.getOnlineLink,
+    event?.locationType === "online" ? { eventId: event._id } : "skip"
+  );
 
   const handleShare = async () => {
     if (!event) return;
@@ -211,6 +216,23 @@ export default function EventDetailPage() {
                   <p className="font-medium">
                     {formatLocation(event)}
                   </p>
+                  {event.locationType === "online" &&
+                    (onlineUrl ? (
+                      <Button asChild className="gap-2">
+                        <a
+                          href={onlineUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Join online
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
+                      </Button>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        The link to join appears here once you register.
+                      </p>
+                    ))}
                   {event.address && (
                     <p className="text-sm text-muted-foreground">
                       {event.address}

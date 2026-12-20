@@ -1,8 +1,24 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { getCurrentUser, requireUser } from "./lib/auth";
 import { REGION } from "./lib/region";
 import { eventInputFields, validateEventInput } from "./lib/validation";
+
+/** Store, replace or remove an event's meeting link. */
+async function saveOnlineLink(
+  ctx: MutationCtx,
+  eventId: Id<"events">,
+  url: string | undefined
+) {
+  const existing = await ctx.db
+    .query("onlineLinks")
+    .withIndex("by_event", (q) => q.eq("eventId", eventId))
+    .unique();
+  if (url && existing) await ctx.db.patch(existing._id, { url });
+  else if (url) await ctx.db.insert("onlineLinks", { eventId, url });
+  else if (existing) await ctx.db.delete(existing._id);
+}
 
 function slugify(title: string) {
   const base = title
@@ -19,9 +35,9 @@ export const createEvent = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const now = Date.now();
-    const input = validateEventInput(args, { now });
+    const { onlineUrl, ...input } = validateEventInput(args, { now });
 
-    return await ctx.db.insert("events", {
+    const eventId = await ctx.db.insert("events", {
       ...input,
       country: REGION.countryCode,
       currency: REGION.currency,
@@ -32,6 +48,8 @@ export const createEvent = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await saveOnlineLink(ctx, eventId, onlineUrl);
+    return eventId;
   },
 });
 
@@ -51,7 +69,7 @@ export const updateEvent = mutation({
       throw new ConvexError("A cancelled event can't be edited");
     }
 
-    const input = validateEventInput(args, {
+    const { onlineUrl, ...input } = validateEventInput(args, {
       // An event that has already started may keep its start time.
       allowPastStart: args.startDate === event.startDate,
     });
@@ -64,6 +82,7 @@ export const updateEvent = mutation({
 
     // Optional fields left blank are undefined, which patch removes.
     await ctx.db.patch(eventId, { ...input, updatedAt: Date.now() });
+    await saveOnlineLink(ctx, eventId, onlineUrl);
     return eventId;
   },
 });
@@ -76,6 +95,33 @@ export const getEventBySlug = query({
       .query("events")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .unique();
+  },
+});
+
+// The meeting link of an online event, for its organizer and confirmed
+// attendees only (null for everyone else)
+export const getOnlineLink = query({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    const event = await ctx.db.get(args.eventId);
+    if (!user || !event || event.locationType !== "online") return null;
+
+    if (event.organizerId !== user._id) {
+      const registration = await ctx.db
+        .query("registrations")
+        .withIndex("by_event_user", (q) =>
+          q.eq("eventId", args.eventId).eq("userId", user._id)
+        )
+        .unique();
+      if (registration?.status !== "confirmed") return null;
+    }
+
+    const link = await ctx.db
+      .query("onlineLinks")
+      .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
+      .unique();
+    return link?.url ?? null;
   },
 });
 
@@ -149,6 +195,7 @@ export const deleteEvent = mutation({
     for (const registration of registrations) {
       await ctx.db.delete(registration._id);
     }
+    await saveOnlineLink(ctx, args.eventId, undefined);
     await ctx.db.delete(args.eventId);
 
     return { success: true };

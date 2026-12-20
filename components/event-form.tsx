@@ -62,8 +62,14 @@ const eventSchema = z.object({
     .optional()
     .or(z.literal("")),
   address: z.string().optional(),
-  citySlug: z.string().min(1, "City is required"),
+  citySlug: z.string().optional(),
   district: z.string().optional(),
+  onlineUrl: z
+    .string()
+    .url("Must be a valid URL")
+    .startsWith("https://", "Use an https:// link")
+    .optional()
+    .or(z.literal("")),
   capacity: z
     .number({ error: "Enter a capacity" })
     .int("Use a whole number")
@@ -77,6 +83,26 @@ const eventSchema = z.object({
   coverImage: z.string().optional(),
   themeColor: z.string().default("#1e3a8a"),
 }).refine(
+  (data) => data.locationType === "online" || !!data.citySlug,
+  {
+    path: ["citySlug"],
+    message: "City is required",
+    when: ({ issues }) =>
+      !issues.some((issue) =>
+        ["locationType", "citySlug"].includes(String(issue.path?.[0]))
+      ),
+  }
+).refine(
+  (data) => data.locationType !== "online" || !!data.onlineUrl,
+  {
+    path: ["onlineUrl"],
+    message: "Add the meeting link for an online event",
+    when: ({ issues }) =>
+      !issues.some((issue) =>
+        ["locationType", "onlineUrl"].includes(String(issue.path?.[0]))
+      ),
+  }
+).refine(
   (data) => data.ticketType !== "paid" || data.ticketPrice !== undefined,
   {
     path: ["ticketPrice"],
@@ -173,6 +199,8 @@ export default function EventForm({
   const themeColor = watch("themeColor");
   const ticketType = watch("ticketType");
   const citySlug = watch("citySlug");
+  const locationType = watch("locationType");
+  const isOnline = locationType === "online";
   const startDate = watch("startDate");
   const endDate = watch("endDate");
   const coverImage = watch("coverImage");
@@ -238,9 +266,11 @@ export default function EventForm({
         locationType: data.locationType,
         venue: data.venue || undefined,
         address: data.address || undefined,
-        province: getCity(data.citySlug)?.province ?? "",
-        citySlug: data.citySlug,
+        province: data.citySlug ? getCity(data.citySlug)?.province : undefined,
+        citySlug: data.citySlug || undefined,
         district: data.district,
+        onlineUrl:
+          data.locationType === "online" ? data.onlineUrl || undefined : undefined,
         capacity: data.capacity,
         ticketType: data.ticketType,
         ticketPrice: data.ticketPrice || undefined,
@@ -456,6 +486,34 @@ export default function EventForm({
           {/* Location */}
           <div className="space-y-3">
             <Label className="text-sm">Location</Label>
+            <div className="flex items-center gap-6" role="radiogroup">
+              <label className="flex items-center gap-2">
+                <input type="radio" value="physical" {...register("locationType")} />
+                In person
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" value="online" {...register("locationType")} />
+                Online
+              </label>
+            </div>
+
+            {isOnline && (
+              <div className="space-y-2">
+                <Input
+                  {...register("onlineUrl")}
+                  type="url"
+                  aria-label="Meeting link"
+                  placeholder="Meeting link (Zoom, Google Meet…)"
+                />
+                <p className="text-xs opacity-70">
+                  Only shown to you and people who register.
+                </p>
+                {errors.onlineUrl && (
+                  <p className="text-sm text-red-400">{errors.onlineUrl.message}</p>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-4">
               <Controller
                 control={control}
@@ -467,6 +525,7 @@ export default function EventForm({
                       field.onChange(value);
                       setValue("district", undefined);
                     }}
+                    placeholder={isOnline ? "City (optional)" : "Select city"}
                     aria-label="City"
                     className="w-full"
                   />
@@ -489,23 +548,25 @@ export default function EventForm({
               <p className="text-sm text-red-400">{errors.citySlug.message}</p>
             )}
 
-            <div className="space-y-2 mt-6">
-              <Label className="text-sm">Venue Details</Label>
+            {!isOnline && (
+              <div className="space-y-2 mt-6">
+                <Label className="text-sm">Venue Details</Label>
 
-              <Input
-                {...register("venue")}
-                placeholder="Venue link (Google Maps Link)"
-                type="url"
-              />
-              {errors.venue && (
-                <p className="text-sm text-red-400">{errors.venue.message}</p>
-              )}
+                <Input
+                  {...register("venue")}
+                  placeholder="Venue link (Google Maps Link)"
+                  type="url"
+                />
+                {errors.venue && (
+                  <p className="text-sm text-red-400">{errors.venue.message}</p>
+                )}
 
-              <Input
-                {...register("address")}
-                placeholder="Full address / street / building (optional)"
-              />
-            </div>
+                <Input
+                  {...register("address")}
+                  placeholder="Full address / street / building (optional)"
+                />
+              </div>
+            )}
           </div>
 
           {/* Description */}
