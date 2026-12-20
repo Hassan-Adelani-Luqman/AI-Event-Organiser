@@ -13,11 +13,16 @@ const DRAFT_KEY = "spott:event-draft";
 // (or to use AI and the photo picker). The draft survives signing in.
 export default function CreateEventPage() {
   const router = useRouter();
-  const { isSignedIn } = useUser();
+  const { isLoaded, isSignedIn } = useUser();
   const clerk = useClerk();
   const { mutate: createEvent } = useMutationState(api.events.createEvent);
 
   const ensureSignedIn = () => {
+    // Until Clerk loads we can't tell; don't ask signed-in users to sign in
+    if (!isLoaded) {
+      toast.info("One moment, still loading…");
+      return false;
+    }
     if (isSignedIn) return true;
     toast.info("Sign in to continue. Your draft is saved in this browser.");
     clerk.openSignIn({ forceRedirectUrl: window.location.href });
