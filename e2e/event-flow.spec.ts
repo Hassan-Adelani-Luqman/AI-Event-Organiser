@@ -8,12 +8,12 @@ import { ATTENDEE_EMAIL, ORGANIZER_EMAIL } from "./users";
  */
 async function pickNextMonth15th(page: Page) {
   await page.getByRole("button", { name: "Pick date" }).first().click();
-  await page.getByRole("button", { name: /next month/i }).click();
-  await page
-    .getByRole("gridcell")
-    .getByRole("button", { name: /15th/ })
-    .click();
+  const picker = page.locator('[data-slot="popover-content"][data-state="open"]');
+  await picker.getByRole("button", { name: /next month/i }).click();
+  await picker.getByRole("gridcell").getByRole("button", { name: /15th/ }).click();
   await page.keyboard.press("Escape");
+  // Wait for the popover to finish closing before opening another
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
 }
 
 test("organizer creates an event, an attendee registers and is checked in", async ({
