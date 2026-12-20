@@ -5,8 +5,20 @@ import { ATTENDEE_EMAIL, ORGANIZER_EMAIL } from "./users";
 
 setup.describe.configure({ mode: "serial" });
 
+/** Clerk's API occasionally fails with a network error; try again. */
+async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    }
+  }
+}
+
 setup("get a Clerk testing token", async () => {
-  await clerkSetup();
+  await withRetry(() => clerkSetup());
 });
 
 setup("make sure the test users exist", async () => {
@@ -20,14 +32,18 @@ setup("make sure the test users exist", async () => {
     [ATTENDEE_EMAIL, "Ada"],
     [ORGANIZER_EMAIL, "Olu"],
   ]) {
-    const existing = await clerk.users.getUserList({ emailAddress: [email] });
+    const existing = await withRetry(() =>
+      clerk.users.getUserList({ emailAddress: [email] })
+    );
     if (existing.data.length === 0) {
-      await clerk.users.createUser({
-        emailAddress: [email],
-        firstName,
-        lastName: "Tester",
-        skipPasswordRequirement: true,
-      });
+      await withRetry(() =>
+        clerk.users.createUser({
+          emailAddress: [email],
+          firstName,
+          lastName: "Tester",
+          skipPasswordRequirement: true,
+        })
+      );
     }
   }
 });
