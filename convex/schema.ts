@@ -91,6 +91,7 @@ export default defineSchema({
     // Attendee info
     attendeeName: v.string(),
     attendeeEmail: v.string(),
+    attendeePhone: v.optional(v.string()), // +2507XXXXXXXX
 
     // QR Code for entry
     qrCode: v.string(), // Unique ID for QR

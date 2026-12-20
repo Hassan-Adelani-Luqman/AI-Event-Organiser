@@ -41,6 +41,7 @@ export default function RegisterModal({
   const [email, setEmail] = useState(
     user?.primaryEmailAddress?.emailAddress || ""
   );
+  const [phone, setPhone] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
 
   const { mutate: registerForEvent, isLoading } = useConvexMutation(
@@ -60,6 +61,7 @@ export default function RegisterModal({
         eventId: event._id,
         attendeeName: name,
         attendeeEmail: email,
+        attendeePhone: phone.trim() || undefined,
       });
 
       setIsSuccess(true);
@@ -156,6 +158,22 @@ export default function RegisterModal({
               onChange={(e) => setEmail(e.target.value)}
               placeholder="john@example.com"
               required
+            />
+          </div>
+
+          {/* Phone */}
+          <div className="space-y-2">
+            <Label htmlFor="phone">
+              Phone <span className="text-muted-foreground">(optional)</span>
+            </Label>
+            <Input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="078 123 4567"
             />
           </div>
 

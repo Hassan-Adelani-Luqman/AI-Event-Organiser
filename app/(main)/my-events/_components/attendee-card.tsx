@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { formatEventDate } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/convex/_generated/api";
+import { formatRwandanPhone } from "@/convex/lib/phone";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useConvexMutation } from "@/hooks/use-convex-query";
 import { CheckCircle, Circle, Loader2 } from "lucide-react";
@@ -53,6 +54,8 @@ export function AttendeeCard({
           <h3 className="font-semibold mb-1">{registration.attendeeName}</h3>
           <p className="text-sm text-muted-foreground mb-2">
             {registration.attendeeEmail}
+            {registration.attendeePhone &&
+              ` · ${formatRwandanPhone(registration.attendeePhone)}`}
           </p>
           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
             <span>

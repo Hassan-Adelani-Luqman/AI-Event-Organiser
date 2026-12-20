@@ -1,6 +1,7 @@
 import { ConvexError, v, type Infer } from "convex/values";
 import { isCategoryId } from "./constants";
 import { isValidLocation } from "./locations";
+import { normalizeRwandanPhone } from "./phone";
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -178,12 +179,20 @@ export function validateEventInput(
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Check attendee details, returning them trimmed. */
-export function validateAttendee(name: string, email: string) {
+/** Check attendee details, returning them trimmed (phone normalised). */
+export function validateAttendee(name: string, email: string, phone?: string) {
   const attendeeName = requiredText(name, 100, "Name");
   const attendeeEmail = email.trim();
   if (attendeeEmail.length > 254 || !EMAIL_PATTERN.test(attendeeEmail)) {
     fail("Please enter a valid email address");
   }
-  return { attendeeName, attendeeEmail };
+
+  let attendeePhone: string | undefined;
+  if (phone?.trim()) {
+    attendeePhone = normalizeRwandanPhone(phone) ?? undefined;
+    if (!attendeePhone) {
+      fail("Enter a Rwandan mobile number, like 078 123 4567");
+    }
+  }
+  return { attendeeName, attendeeEmail, attendeePhone };
 }

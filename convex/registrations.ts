@@ -15,6 +15,7 @@ export const registerForEvent = mutation({
     eventId: v.id("events"),
     attendeeName: v.string(),
     attendeeEmail: v.string(),
+    attendeePhone: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
@@ -29,7 +30,11 @@ export const registerForEvent = mutation({
     if (event.organizerId === user._id) {
       throw new ConvexError("Organizers can't register for their own event");
     }
-    const attendee = validateAttendee(args.attendeeName, args.attendeeEmail);
+    const attendee = validateAttendee(
+      args.attendeeName,
+      args.attendeeEmail,
+      args.attendeePhone
+    );
 
     // Check if user already registered
     const existingRegistration = await ctx.db

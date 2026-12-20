@@ -53,10 +53,20 @@ describe("validateEventInput", () => {
 
 describe("validateAttendee", () => {
   test("trims valid details", () => {
-    expect(validateAttendee("  Ada ", " ada@example.com ")).toEqual({
+    expect(validateAttendee("  Ada ", " ada@example.com ", " ")).toEqual({
       attendeeName: "Ada",
       attendeeEmail: "ada@example.com",
+      attendeePhone: undefined,
     });
+  });
+
+  test("normalises an optional Rwandan phone number", () => {
+    expect(
+      validateAttendee("Ada", "ada@example.com", "0788 123 456").attendeePhone
+    ).toBe("+250788123456");
+    expect(() => validateAttendee("Ada", "ada@example.com", "12345")).toThrow(
+      /Rwandan mobile number/
+    );
   });
 
   test.each([

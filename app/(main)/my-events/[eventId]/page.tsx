@@ -86,6 +86,7 @@ export default function EventDashboardPage() {
       [
         "Name",
         "Email",
+        "Phone",
         "Registered At",
         "Checked In",
         "Checked In At",
@@ -94,6 +95,7 @@ export default function EventDashboardPage() {
       ...registrations.map((reg) => [
         reg.attendeeName,
         reg.attendeeEmail,
+        reg.attendeePhone ?? "",
         new Date(reg.registeredAt).toLocaleString(),
         reg.checkedIn ? "Yes" : "No",
         reg.checkedInAt ? new Date(reg.checkedInAt).toLocaleString() : "-",
