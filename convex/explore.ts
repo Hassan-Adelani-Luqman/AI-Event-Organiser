@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
+import { getCurrentUser } from "./lib/auth";
 
 // How many upcoming events we read when ranking or counting in memory.
 // Keeps every explore query bounded however many events exist.
@@ -93,5 +94,36 @@ export const getCategoryCounts = query({
       counts[event.category] = (counts[event.category] ?? 0) + 1;
     }
     return counts;
+  },
+});
+
+// Open events in the signed-in user's chosen interests, soonest first
+// (empty when signed out or before onboarding)
+export const getForYou = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    const interests = user?.interests ?? [];
+    if (!user || interests.length === 0) return [];
+
+    const limit = args.limit ?? 8;
+    const now = Date.now();
+    const perCategory = await Promise.all(
+      interests.map((category) =>
+        ctx.db
+          .query("events")
+          .withIndex("by_category_end", (q) =>
+            q.eq("category", category).gte("endDate", now)
+          )
+          .filter((q) => q.eq(q.field("cancelledAt"), undefined))
+          .take(limit)
+      )
+    );
+
+    return perCategory
+      .flat()
+      .filter((event) => event.organizerId !== user._id)
+      .sort((a, b) => a.startDate - b.startDate)
+      .slice(0, limit);
   },
 });

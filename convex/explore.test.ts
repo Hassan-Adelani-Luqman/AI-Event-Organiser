@@ -122,3 +122,28 @@ describe("search", () => {
     expect(titles(results)).toEqual(["Kigali Jazz Festival"]);
   });
 });
+
+describe("getForYou", () => {
+  test("lists open events in the user's interests, soonest first", async () => {
+    const { t } = await setup([
+      { title: "Later tech", category: "tech", startDate: ahead(48), endDate: ahead(50) },
+      { title: "Soon music", category: "music", startDate: ahead(5), endDate: ahead(7) },
+      { title: "Sports", category: "sports" },
+      { title: "Cancelled tech", category: "tech", cancelledAt: Date.now() },
+    ]);
+    const ada = t.withIdentity({ name: "Ada", email: "ada@example.com", subject: "ada" });
+    await ada.mutation(api.users.store, {});
+
+    expect(await ada.query(api.explore.getForYou, {})).toEqual([]);
+
+    await ada.mutation(api.users.completeOnboarding, {
+      location: { province: "kigali", citySlug: "kigali" },
+      interests: ["tech", "music", "food"],
+    });
+    expect(titles(await ada.query(api.explore.getForYou, {}))).toEqual([
+      "Soon music",
+      "Later tech",
+    ]);
+    expect(await t.query(api.explore.getForYou, {})).toEqual([]);
+  });
+});

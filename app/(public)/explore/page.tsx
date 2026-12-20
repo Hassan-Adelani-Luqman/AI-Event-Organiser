@@ -54,6 +54,8 @@ export default function ExplorePage() {
   const loadingPopular = popularEvents === undefined;
 
   const categoryCounts = useQuery(api.explore.getCategoryCounts);
+  // Signed-in users who picked interests; empty for everyone else
+  const forYouEvents = useQuery(api.explore.getForYou, { limit: 4 });
 
   const handleEventClick = (slug: string) => {
     router.push(`/events/${slug}`);
@@ -166,6 +168,28 @@ export default function ExplorePage() {
             <CarouselPrevious className="left-4" />
             <CarouselNext className="right-4" />
           </Carousel>
+        </div>
+      )}
+
+      {/* Picked from the user's interests */}
+      {forYouEvents && forYouEvents.length > 0 && (
+        <div className="mb-16">
+          <div className="mb-6">
+            <h2 className="text-3xl font-bold mb-1">For You</h2>
+            <p className="text-muted-foreground">
+              Upcoming events in the topics you follow
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {forYouEvents.map((event) => (
+              <EventCard
+                key={event._id}
+                event={event}
+                variant="compact"
+                onClick={() => handleEventClick(event.slug)}
+              />
+            ))}
+          </div>
         </div>
       )}
 
