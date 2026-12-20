@@ -127,6 +127,7 @@ test("city pages list events in that city", async ({ page }) => {
 test("the create form explains what's missing", async ({ browser }) => {
   const organizer = await signedInPage(browser, ORGANIZER_EMAIL);
   await organizer.goto("/create-event");
+  await expect(organizer.getByRole("button", { name: "Open user menu" })).toBeVisible();
   await organizer.getByLabel("Paid").check();
   await organizer.getByRole("button", { name: "Create Event" }).click();
 

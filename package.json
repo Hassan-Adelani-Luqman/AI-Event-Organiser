@@ -50,6 +50,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@clerk/backend": "^2.36.0",
     "@clerk/testing": "^1.14.15",
     "@edge-runtime/vm": "^5.0.0",
