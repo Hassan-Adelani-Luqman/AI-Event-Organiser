@@ -12,6 +12,15 @@ import type * as ai from "../ai.js";
 import type * as dashboard from "../dashboard.js";
 import type * as events from "../events.js";
 import type * as explore from "../explore.js";
+import type * as lib_aiEvent from "../lib/aiEvent.js";
+import type * as lib_auth from "../lib/auth.js";
+import type * as lib_constants from "../lib/constants.js";
+import type * as lib_locations from "../lib/locations.js";
+import type * as lib_phone from "../lib/phone.js";
+import type * as lib_rateLimit from "../lib/rateLimit.js";
+import type * as lib_region from "../lib/region.js";
+import type * as lib_time from "../lib/time.js";
+import type * as lib_validation from "../lib/validation.js";
 import type * as registrations from "../registrations.js";
 import type * as search from "../search.js";
 import type * as seed from "../seed.js";
@@ -23,32 +32,49 @@ import type {
   FunctionReference,
 } from "convex/server";
 
+declare const fullApi: ApiFromModules<{
+  ai: typeof ai;
+  dashboard: typeof dashboard;
+  events: typeof events;
+  explore: typeof explore;
+  "lib/aiEvent": typeof lib_aiEvent;
+  "lib/auth": typeof lib_auth;
+  "lib/constants": typeof lib_constants;
+  "lib/locations": typeof lib_locations;
+  "lib/phone": typeof lib_phone;
+  "lib/rateLimit": typeof lib_rateLimit;
+  "lib/region": typeof lib_region;
+  "lib/time": typeof lib_time;
+  "lib/validation": typeof lib_validation;
+  registrations: typeof registrations;
+  search: typeof search;
+  seed: typeof seed;
+  users: typeof users;
+}>;
+
 /**
- * A utility for referencing Convex functions in your app's API.
+ * A utility for referencing Convex functions in your app's public API.
  *
  * Usage:
  * ```js
  * const myFunctionReference = api.myModule.myFunction;
  * ```
  */
-declare const fullApi: ApiFromModules<{
-  ai: typeof ai;
-  dashboard: typeof dashboard;
-  events: typeof events;
-  explore: typeof explore;
-  registrations: typeof registrations;
-  search: typeof search;
-  seed: typeof seed;
-  users: typeof users;
-}>;
-declare const fullApiWithMounts: typeof fullApi;
-
 export declare const api: FilterApi<
-  typeof fullApiWithMounts,
+  typeof fullApi,
   FunctionReference<any, "public">
 >;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
 export declare const internal: FilterApi<
-  typeof fullApiWithMounts,
+  typeof fullApi,
   FunctionReference<any, "internal">
 >;
 
