@@ -1,22 +1,31 @@
-import { Instagram, Mail, Twitter, Youtube } from "lucide-react";
-import React from "react";
+import Link from "next/link";
 
-const Footer = () => {
+const LINKS = [
+  { href: "/explore", label: "Explore" },
+  { href: "/create-event", label: "Create an event" },
+  { href: "/tickets/find", label: "Find my tickets" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+];
+
+export default function Footer() {
   return (
-    <footer className="border-t border-gray-800/50 py-8 px-6 max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-center gap-4">
-      <div className="flex gap-4 items-center">
-        <div className="text-gray-400 cursor-pointer">
-          <Youtube />
-        </div>
-        <div className="text-gray-400 cursor-pointer">
-          <Instagram className="w-5 h-5" />
-        </div>
-        <div className="text-gray-400 cursor-pointer">
-          <Twitter className="w-5 h-5" />
-        </div>
-      </div>
+    <footer className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 border-t px-6 py-8 text-sm text-muted-foreground md:flex-row">
+      <p>
+        © {new Date().getFullYear()} spott<span className="text-purple-400">*</span>{" "}
+        · Events in Rwanda
+      </p>
+      <nav aria-label="Footer">
+        <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          {LINKS.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} className="hover:text-foreground">
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </footer>
   );
-};
-
-export default Footer;
+}
