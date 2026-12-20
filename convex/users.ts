@@ -1,9 +1,38 @@
 import { getCurrentUser as loadCurrentUser, requireUser } from "./lib/auth";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import type { UserIdentity } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { isCategoryId } from "./lib/constants";
 import { isValidLocation } from "./lib/locations";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
+
+/**
+ * Attach tickets bought as a guest with this email to the account, once
+ * Clerk says the email is verified (so nobody claims someone else's).
+ */
+async function claimGuestTickets(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  identity: UserIdentity
+) {
+  if (identity.emailVerified !== true || !identity.email) return;
+  const email = identity.email.toLowerCase();
+
+  const tickets = await ctx.db
+    .query("registrations")
+    .withIndex("by_email", (q) => q.eq("attendeeEmail", email))
+    .collect();
+  for (const ticket of tickets) {
+    if (ticket.userId) continue;
+    const alreadyRegistered = await ctx.db
+      .query("registrations")
+      .withIndex("by_event_user", (q) =>
+        q.eq("eventId", ticket.eventId).eq("userId", userId)
+      )
+      .unique();
+    if (!alreadyRegistered) await ctx.db.patch(ticket._id, { userId });
+  }
+}
 
 // Store or update user from Clerk
 export const store = mutation({
@@ -40,11 +69,12 @@ export const store = mutation({
         await ctx.db.patch(user._id, updates);
       }
 
+      await claimGuestTickets(ctx, user._id, identity);
       return user._id;
     }
 
     // If it's a new identity, create a new user with defaults
-    return await ctx.db.insert("users", {
+    const userId = await ctx.db.insert("users", {
       email: identity.email ?? "",
       tokenIdentifier: identity.tokenIdentifier,
       name: identity.name ?? "Anonymous",
@@ -53,6 +83,8 @@ export const store = mutation({
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
+    await claimGuestTickets(ctx, userId, identity);
+    return userId;
   },
 });
 

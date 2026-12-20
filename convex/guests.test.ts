@@ -127,3 +127,42 @@ describe("find my tickets", () => {
     ).rejects.toThrow(/too often/);
   });
 });
+
+describe("claiming guest tickets", () => {
+  test("a verified sign-up with the same email takes over the ticket", async () => {
+    const { t, eventId } = await setup();
+    await t.mutation(api.registrations.registerAsGuest, { eventId, ...guest });
+
+    const unverified = t.withIdentity({ name: "Grace", email: "grace@example.com", subject: "g1" });
+    await unverified.mutation(api.users.store, {});
+    expect(await unverified.query(api.registrations.getMyRegistrations, {})).toHaveLength(0);
+
+    const verified = t.withIdentity({
+      name: "Grace",
+      email: "grace@example.com",
+      emailVerified: true,
+      subject: "g2",
+    });
+    await verified.mutation(api.users.store, {});
+    const tickets = await verified.query(api.registrations.getMyRegistrations, {});
+    expect(tickets).toHaveLength(1);
+    expect(tickets[0].event?._id).toBe(eventId);
+  });
+
+  test("registering while signed in reuses a guest registration with that email", async () => {
+    const { t, eventId } = await setup();
+    const { ticketToken } = await t.mutation(api.registrations.registerAsGuest, {
+      eventId,
+      ...guest,
+    });
+    const token = { token: ticketToken };
+    await t.mutation(api.registrations.cancelByToken, token);
+
+    const grace = t.withIdentity({ name: "Grace", email: "grace@example.com", subject: "g" });
+    await grace.mutation(api.users.store, {});
+    await grace.mutation(api.registrations.registerForEvent, { eventId, ...guest });
+
+    expect(await t.run((ctx) => ctx.db.query("registrations").collect())).toHaveLength(1);
+    expect(await grace.query(api.registrations.getMyRegistrations, {})).toHaveLength(1);
+  });
+});
