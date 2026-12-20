@@ -32,3 +32,10 @@ test("the sitemap lists events and robots.txt hides private pages", async ({ req
   expect(robots).toContain("Disallow: /tickets/");
   expect(robots).toContain("Sitemap:");
 });
+
+test("explore's public sections are in the server-rendered page", async ({ request }) => {
+  const html = await (await request.get("/explore")).text();
+  expect(html).toContain("Browse by Category");
+  expect(html).toContain("Popular Across Rwanda");
+  expect(html).toMatch(/\/events\/|href="\/explore\/tech"|Technology/);
+});
