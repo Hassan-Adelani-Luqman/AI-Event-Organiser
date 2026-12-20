@@ -22,6 +22,7 @@ import {
   Search,
   Eye,
   Ban,
+  Pencil,
 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
@@ -217,6 +218,17 @@ export default function EventDashboardPage() {
               <Eye className="w-4 h-4" />
               View
             </Button>
+            {!event.cancelledAt && now <= event.endDate && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.push(`/my-events/${event._id}/edit`)}
+                className="gap-2 flex-1"
+              >
+                <Pencil className="w-4 h-4" />
+                Edit
+              </Button>
+            )}
             {/* With registrations an event can only be cancelled, so
                 attendees are told rather than left with dead tickets */}
             {stats.totalRegistrations > 0 ? (

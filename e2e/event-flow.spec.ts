@@ -134,3 +134,43 @@ test("the create form explains what's missing", async ({ browser }) => {
   await expect(organizer.getByText("Enter a ticket price for a paid event")).toBeVisible();
   await expect(organizer).toHaveURL(/\/create-event$/);
 });
+
+test("an organizer can edit their event", async ({ browser }) => {
+  const title = `E2E Edit Me ${Date.now()}`;
+  const organizer = await signedInPage(browser, ORGANIZER_EMAIL);
+
+  await organizer.goto("/create-event");
+  await organizer.getByPlaceholder("Event Name").fill(title);
+  await pickNextMonth15th(organizer);
+  await organizer.locator('input[type="time"]').nth(0).fill("10:00");
+  await pickNextMonth15th(organizer);
+  await organizer.locator('input[type="time"]').nth(1).fill("12:00");
+  await organizer.getByRole("combobox").filter({ hasText: "Select category" }).click();
+  await organizer.getByRole("option", { name: /Education/ }).click();
+  await organizer.getByRole("combobox", { name: "City", exact: true }).click();
+  await organizer.getByRole("option", { name: "Huye" }).click();
+  await organizer
+    .getByPlaceholder("Tell people about your event...")
+    .fill("A morning workshop on spreadsheets for small businesses.");
+  await organizer.getByRole("button", { name: "Create Event" }).click();
+  await expect(organizer).toHaveURL(/\/my-events$/);
+
+  await organizer.getByText(title).click();
+  await expect(organizer).toHaveURL(/\/my-events\/[a-z0-9]+$/);
+  await organizer.getByRole("button", { name: "Edit" }).click();
+  await expect(organizer.getByRole("heading", { name: "Edit Event" })).toBeVisible();
+  // The form starts with the event's current details, in Kigali time
+  await expect(organizer.getByPlaceholder("Event Name")).toHaveValue(title);
+  await expect(organizer.locator('input[type="time"]').nth(0)).toHaveValue("10:00");
+
+  await organizer.getByPlaceholder("Event Name").fill(`${title} (updated)`);
+  await organizer.locator('input[type="time"]').nth(1).fill("13:00");
+  await organizer.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(organizer).toHaveURL(/\/my-events\/[a-z0-9]+$/);
+  await expect(
+    organizer.getByRole("heading", { level: 1, name: `${title} (updated)` })
+  ).toBeVisible();
+  await organizer.getByRole("button", { name: "View" }).click();
+  await expect(organizer.getByText("10:00 AM - 1:00 PM")).toBeVisible();
+});

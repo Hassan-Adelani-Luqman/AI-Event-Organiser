@@ -1,0 +1,608 @@
+/* eslint-disable react-hooks/incompatible-library */
+"use client";
+
+import { useState } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { format, startOfToday } from "date-fns";
+import { AlertTriangle, CalendarIcon, Loader2 } from "lucide-react";
+import type { FunctionArgs } from "convex/server";
+import type { api } from "@/convex/_generated/api";
+import type { Doc } from "@/convex/_generated/dataModel";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import UnsplashImagePicker from "@/components/unsplash-image-picker";
+import { CitySelect, DistrictSelect } from "@/components/city-select";
+import { getCity } from "@/convex/lib/locations";
+import { REGION } from "@/convex/lib/region";
+import { TZDate } from "@date-fns/tz";
+import { getEventDateWarnings } from "@/lib/rwanda-calendar";
+import AIEventCreator from "@/components/ai-event-creator";
+import { formatEventDate } from "@/lib/format";
+import type { GeneratedEvent } from "@/convex/lib/aiEvent";
+import { CATEGORIES } from "@/lib/data";
+import Image from "next/image";
+
+// HH:MM in 24h
+const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+const eventSchema = z.object({
+  title: z.string().min(5, "Title must be at least 5 characters"),
+  description: z.string().min(20, "Description must be at least 20 characters"),
+  category: z.string().min(1, "Please select a category"),
+  startDate: z.date({ error: "Start date is required" }),
+  endDate: z.date({ error: "End date is required" }),
+  startTime: z.string().regex(timeRegex, "Start time must be HH:MM"),
+  endTime: z.string().regex(timeRegex, "End time must be HH:MM"),
+  locationType: z.enum(["physical", "online"]).default("physical"),
+  venue: z
+    .string()
+    .url("Must be a valid URL")
+    .startsWith("https://", "Use an https:// link")
+    .optional()
+    .or(z.literal("")),
+  address: z.string().optional(),
+  citySlug: z.string().min(1, "City is required"),
+  district: z.string().optional(),
+  capacity: z
+    .number({ error: "Enter a capacity" })
+    .int("Use a whole number")
+    .min(1, "Capacity must be at least 1"),
+  ticketType: z.enum(["free", "paid"]).default("free"),
+  ticketPrice: z
+    .number()
+    .int("Use a whole number of RWF")
+    .min(1, "The price must be at least 1 RWF")
+    .optional(),
+  coverImage: z.string().optional(),
+  themeColor: z.string().default("#1e3a8a"),
+}).refine(
+  (data) => data.ticketType !== "paid" || data.ticketPrice !== undefined,
+  {
+    path: ["ticketPrice"],
+    message: "Enter a ticket price for a paid event",
+    // Check this even while other fields (like the title) are invalid,
+    // so every problem shows at once
+    when: ({ issues }) =>
+      !issues.some((issue) =>
+        ["ticketType", "ticketPrice"].includes(String(issue.path?.[0]))
+      ),
+  }
+);
+
+// Empty number inputs become undefined rather than NaN
+const toOptionalNumber = (value: string) =>
+  value === "" ? undefined : Number(value);
+
+type EventFormValues = z.output<typeof eventSchema>;
+type EventFormInput = z.input<typeof eventSchema>;
+
+/** What the form submits: the fields createEvent and updateEvent take. */
+export type EventFormSubmission = FunctionArgs<typeof api.events.createEvent>;
+
+type EventFormProps = {
+  heading: string;
+  submitLabel: string;
+  pendingLabel: string;
+  initialValues?: Partial<EventFormInput>;
+  showAiGenerator?: boolean;
+  /** Save the event; throw to keep the form open and show the error. */
+  onSubmit: (event: EventFormSubmission) => Promise<void>;
+};
+
+/** Form values for an existing event (dates as Kigali calendar days). */
+export function eventToFormValues(event: Doc<"events">): Partial<EventFormInput> {
+  const calendarDay = (timestamp: number) => {
+    const local = new TZDate(timestamp, event.timezone);
+    return new Date(local.getFullYear(), local.getMonth(), local.getDate());
+  };
+  return {
+    title: event.title,
+    description: event.description,
+    category: event.category,
+    startDate: calendarDay(event.startDate),
+    startTime: formatEventDate(event.startDate, "HH:mm", event.timezone),
+    endDate: calendarDay(event.endDate),
+    endTime: formatEventDate(event.endDate, "HH:mm", event.timezone),
+    locationType: event.locationType,
+    venue: event.venue ?? "",
+    address: event.address ?? "",
+    citySlug: event.citySlug,
+    district: event.district,
+    capacity: event.capacity,
+    ticketType: event.ticketType,
+    ticketPrice: event.ticketPrice,
+    coverImage: event.coverImage,
+    themeColor: event.themeColor ?? "#1e3a8a",
+  };
+}
+
+/** The create/edit event form. */
+export default function EventForm({
+  heading,
+  submitLabel,
+  pendingLabel,
+  initialValues,
+  showAiGenerator = false,
+  onSubmit: saveEvent,
+}: EventFormProps) {
+  const [showImagePicker, setShowImagePicker] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(eventSchema),
+    defaultValues: {
+      locationType: "physical",
+      ticketType: "free",
+      capacity: 50,
+      themeColor: "#1e3a8a",
+      category: "",
+      citySlug: "",
+      startTime: "",
+      endTime: "",
+      ...initialValues,
+    },
+  });
+
+  const themeColor = watch("themeColor");
+  const ticketType = watch("ticketType");
+  const citySlug = watch("citySlug");
+  const startDate = watch("startDate");
+  const endDate = watch("endDate");
+  const coverImage = watch("coverImage");
+  const startTime = watch("startTime");
+  const endTime = watch("endTime");
+
+
+  // Color presets - all available to everyone
+  const colorPresets = [
+    "#1e3a8a",
+    "#4c1d95",
+    "#065f46",
+    "#92400e",
+    "#7f1d1d",
+    "#831843",
+  ];
+
+  // The picked day and time are Kigali wall-clock time, wherever the
+  // organizer's browser happens to be.
+  const combineDateTime = (date: Date | undefined, time: string) => {
+    if (!date || !time) return null;
+    const [hh, mm] = time.split(":").map(Number);
+    return new TZDate(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      hh,
+      mm,
+      REGION.timezone
+    );
+  };
+
+  // Umuganda, Kwibuka and public holidays the chosen times run into
+  const plannedStart = combineDateTime(startDate, startTime);
+  const plannedEnd = combineDateTime(endDate, endTime);
+  const dateWarnings =
+    plannedStart && plannedEnd
+      ? getEventDateWarnings(plannedStart.getTime(), plannedEnd.getTime())
+      : [];
+
+  const onSubmit = async (data: EventFormValues) => {
+    try {
+      const start = combineDateTime(data.startDate, data.startTime);
+      const end = combineDateTime(data.endDate, data.endTime);
+
+      if (!start || !end) {
+        toast.error("Please select both date and time for start and end.");
+        return;
+      }
+      if (end.getTime() <= start.getTime()) {
+        toast.error("End date/time must be after start date/time.");
+        return;
+      }
+
+      await saveEvent({
+        title: data.title,
+        description: data.description,
+        category: data.category,
+        tags: [data.category],
+        startDate: start.getTime(),
+        endDate: end.getTime(),
+        timezone: REGION.timezone,
+        locationType: data.locationType,
+        venue: data.venue || undefined,
+        address: data.address || undefined,
+        province: getCity(data.citySlug)?.province ?? "",
+        citySlug: data.citySlug,
+        district: data.district,
+        capacity: data.capacity,
+        ticketType: data.ticketType,
+        ticketPrice: data.ticketPrice || undefined,
+        coverImage: data.coverImage || undefined,
+        themeColor: data.themeColor,
+      });
+
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Couldn't save the event"));
+    }
+  };
+
+  const handleAIGenerate = (generatedData: GeneratedEvent) => {
+    setValue("title", generatedData.title);
+    setValue("description", generatedData.description);
+    // The server leaves out suggestions that weren't valid
+    if (generatedData.category) setValue("category", generatedData.category);
+    if (generatedData.suggestedCapacity) {
+      setValue("capacity", generatedData.suggestedCapacity);
+    }
+    setValue("ticketType", generatedData.suggestedTicketType);
+    toast.success("Event details filled! Customize as needed.");
+  };
+
+  return (
+    <div
+      className="min-h-screen transition-colors duration-300 px-6 py-8 -mt-6 md:-mt-16 lg:-mt-5 lg:rounded-md"
+      style={{ backgroundColor: themeColor }}
+    >
+      {/* Header */}
+      <div className="max-w-6xl mx-auto flex flex-col gap-5 md:flex-row justify-between mb-10">
+        <div>
+          <h1 className="text-4xl font-bold">{heading}</h1>
+        </div>
+        {showAiGenerator && (
+          <AIEventCreator onEventGenerated={handleAIGenerate} />
+        )}
+      </div>
+
+      <div className="max-w-6xl mx-auto grid md:grid-cols-[320px_1fr] gap-10">
+        {/* LEFT: Image + Theme */}
+        <div className="space-y-6">
+          <div
+            className="aspect-square w-full rounded-xl overflow-hidden flex items-center justify-center cursor-pointer border"
+            onClick={() => setShowImagePicker(true)}
+          >
+            {coverImage ? (
+              <Image
+                src={coverImage}
+                alt="Cover"
+                className="w-full h-full object-cover"
+                width={500} // Adjust width as needed
+                height={500} // Adjust height as needed
+                priority // Optional: prioritize loading this image
+              />
+            ) : (
+              <span className="opacity-60 text-sm">
+                Click to add cover image
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm">Theme Color</Label>
+            <div className="flex gap-2 flex-wrap">
+              {colorPresets.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  className="w-10 h-10 rounded-full border-2 transition-all hover:scale-110"
+                  style={{
+                    backgroundColor: color,
+                    borderColor: themeColor === color ? "white" : "transparent",
+                  }}
+                  onClick={() => setValue("themeColor", color)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT: Form */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          {/* Title */}
+          <div>
+            <Input
+              {...register("title")}
+              placeholder="Event Name"
+              className="text-3xl font-semibold bg-transparent border-none focus-visible:ring-0"
+            />
+            {errors.title && (
+              <p className="text-sm text-red-400 mt-1">
+                {errors.title.message}
+              </p>
+            )}
+          </div>
+
+          {/* Date + Time */}
+          <div className="grid grid-cols-2 gap-6">
+            {/* Start */}
+            <div className="space-y-2">
+              <Label className="text-sm">Start (Kigali time)</Label>
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-between"
+                    >
+                      {startDate ? format(startDate, "PPP") : "Pick date"}
+                      <CalendarIcon className="w-4 h-4 opacity-60" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="p-0">
+                    <Calendar
+                      mode="single"
+                      selected={startDate}
+                      onSelect={(date) => date && setValue("startDate", date)}
+                      disabled={(date) => date < startOfToday()}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Input
+                  type="time"
+                  {...register("startTime")}
+                  placeholder="hh:mm"
+                />
+              </div>
+              {(errors.startDate || errors.startTime) && (
+                <p className="text-sm text-red-400">
+                  {errors.startDate?.message || errors.startTime?.message}
+                </p>
+              )}
+            </div>
+
+            {/* End */}
+            <div className="space-y-2">
+              <Label className="text-sm">End (Kigali time)</Label>
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-between"
+                    >
+                      {endDate ? format(endDate, "PPP") : "Pick date"}
+                      <CalendarIcon className="w-4 h-4 opacity-60" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="p-0">
+                    <Calendar
+                      mode="single"
+                      selected={endDate}
+                      onSelect={(date) => date && setValue("endDate", date)}
+                      disabled={(date) => date < (startDate ?? startOfToday())}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Input
+                  type="time"
+                  {...register("endTime")}
+                  placeholder="hh:mm"
+                />
+              </div>
+              {(errors.endDate || errors.endTime) && (
+                <p className="text-sm text-red-400">
+                  {errors.endDate?.message || errors.endTime?.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {dateWarnings.length > 0 && (
+            <div
+              role="note"
+              className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+            >
+              {dateWarnings.map((warning) => (
+                <p key={warning.id} className="flex gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                  {warning.message}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {/* Category */}
+          <div className="space-y-2">
+            <Label className="text-sm">Category</Label>
+            <Controller
+              control={control}
+              name="category"
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.icon} {cat.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {errors.category && (
+              <p className="text-sm text-red-400">{errors.category.message}</p>
+            )}
+          </div>
+
+          {/* Location */}
+          <div className="space-y-3">
+            <Label className="text-sm">Location</Label>
+            <div className="grid grid-cols-2 gap-4">
+              <Controller
+                control={control}
+                name="citySlug"
+                render={({ field }) => (
+                  <CitySelect
+                    value={field.value}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      setValue("district", undefined);
+                    }}
+                    aria-label="City"
+                    className="w-full"
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="district"
+                render={({ field }) => (
+                  <DistrictSelect
+                    citySlug={citySlug}
+                    value={field.value}
+                    onChange={field.onChange}
+                    className="w-full"
+                  />
+                )}
+              />
+            </div>
+            {errors.citySlug && (
+              <p className="text-sm text-red-400">{errors.citySlug.message}</p>
+            )}
+
+            <div className="space-y-2 mt-6">
+              <Label className="text-sm">Venue Details</Label>
+
+              <Input
+                {...register("venue")}
+                placeholder="Venue link (Google Maps Link)"
+                type="url"
+              />
+              {errors.venue && (
+                <p className="text-sm text-red-400">{errors.venue.message}</p>
+              )}
+
+              <Input
+                {...register("address")}
+                placeholder="Full address / street / building (optional)"
+              />
+            </div>
+          </div>
+
+          {/* Description */}
+          <div className="space-y-2">
+            <Label>Description</Label>
+            <Textarea
+              {...register("description")}
+              placeholder="Tell people about your event..."
+              rows={4}
+            />
+            {errors.description && (
+              <p className="text-sm text-red-400">
+                {errors.description.message}
+              </p>
+            )}
+          </div>
+
+          {/* Ticketing */}
+          <div className="space-y-3">
+            <Label className="text-sm">Tickets</Label>
+            <div className="flex items-center gap-6">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  value="free"
+                  {...register("ticketType")}
+                  defaultChecked
+                />{" "}
+                Free
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" value="paid" {...register("ticketType")} />{" "}
+                Paid
+              </label>
+            </div>
+
+            {ticketType === "paid" && (
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                placeholder="Ticket price (RWF)"
+                {...register("ticketPrice", { setValueAs: toOptionalNumber })}
+              />
+            )}
+            {ticketType === "paid" && errors.ticketPrice && (
+              <p className="text-sm text-red-400">
+                {errors.ticketPrice.message}
+              </p>
+            )}
+          </div>
+
+          {/* Capacity */}
+          <div className="space-y-2">
+            <Label className="text-sm">Capacity</Label>
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              {...register("capacity", { valueAsNumber: true })}
+              placeholder="Ex: 100"
+            />
+            {errors.capacity && (
+              <p className="text-sm text-red-400">{errors.capacity.message}</p>
+            )}
+          </div>
+
+          {/* Submit */}
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full py-6 text-lg rounded-xl"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> {pendingLabel}
+              </>
+            ) : (
+              submitLabel
+            )}
+          </Button>
+        </form>
+      </div>
+
+      {/* Unsplash Picker */}
+      {showImagePicker && (
+        <UnsplashImagePicker
+          isOpen={showImagePicker}
+          onClose={() => setShowImagePicker(false)}
+          onSelect={(url) => {
+            setValue("coverImage", url);
+            setShowImagePicker(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
