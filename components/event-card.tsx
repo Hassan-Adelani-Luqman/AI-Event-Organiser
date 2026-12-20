@@ -103,9 +103,13 @@ export default function EventCard({
           </div>
         )}
         <div className="absolute top-3 right-3">
-          <Badge variant="secondary">
-            {event.ticketType === "free" ? "Free" : "Paid"}
-          </Badge>
+          {event.cancelledAt ? (
+            <Badge variant="destructive">Cancelled</Badge>
+          ) : (
+            <Badge variant="secondary">
+              {event.ticketType === "free" ? "Free" : "Paid"}
+            </Badge>
+          )}
         </div>
       </div>
 

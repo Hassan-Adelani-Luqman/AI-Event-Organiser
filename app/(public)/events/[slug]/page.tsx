@@ -150,6 +150,15 @@ export default function EventDetailPage() {
           </div>
         </div>
 
+        {event.cancelledAt && (
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-red-500/40 bg-red-500/15 p-4 font-medium"
+          >
+            This event has been cancelled by the organizer.
+          </div>
+        )}
+
         {/* Hero Image */}
         {event.coverImage && (
           <div className="relative h-[400px] rounded-2xl overflow-hidden mb-6">
@@ -316,7 +325,11 @@ export default function EventDetailPage() {
                 <Separator />
 
                 {/* Registration Button */}
-                {isOrganizer ? (
+                {event.cancelledAt && !isOrganizer ? (
+                  <Button className="w-full" disabled>
+                    Event Cancelled
+                  </Button>
+                ) : isOrganizer ? (
                   <Button
                     className="w-full"
                     onClick={() => router.push(`/my-events/${event._id}`)}

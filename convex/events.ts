@@ -47,6 +47,9 @@ export const updateEvent = mutation({
     if (event.organizerId !== user._id) {
       throw new ConvexError("You are not authorized to edit this event");
     }
+    if (event.cancelledAt) {
+      throw new ConvexError("A cancelled event can't be edited");
+    }
 
     const input = validateEventInput(args, {
       // An event that has already started may keep its start time.
@@ -91,7 +94,33 @@ export const getMyEvents = query({
   },
 });
 
-// Delete event
+// Cancel an event that people have registered for (organizer only). It
+// stays visible with a notice so attendees learn it isn't happening.
+export const cancelEvent = mutation({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const event = await ctx.db.get(args.eventId);
+    if (!event) throw new ConvexError("Event not found");
+    if (event.organizerId !== user._id) {
+      throw new ConvexError("You are not authorized to cancel this event");
+    }
+    if (event.cancelledAt) throw new ConvexError("This event is already cancelled");
+    if (event.endDate < Date.now()) {
+      throw new ConvexError("This event has already ended");
+    }
+
+    await ctx.db.patch(args.eventId, {
+      cancelledAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    return { success: true };
+  },
+});
+
+// Delete an event nobody is registered for (organizer only). Events with
+// registrations must be cancelled instead, so attendees aren't left with
+// tickets to an event that silently disappeared.
 export const deleteEvent = mutation({
   args: { eventId: v.id("events") },
   handler: async (ctx, args) => {
@@ -101,23 +130,25 @@ export const deleteEvent = mutation({
     if (!event) {
       throw new ConvexError("Event not found");
     }
-
-    // Check if user is the organizer
     if (event.organizerId !== user._id) {
       throw new ConvexError("You are not authorized to delete this event");
     }
 
-    // Delete all registrations for this event
     const registrations = await ctx.db
       .query("registrations")
       .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
       .collect();
 
+    if (registrations.some((r) => r.status === "confirmed")) {
+      throw new ConvexError(
+        "People are registered for this event. Cancel it instead, so they're told."
+      );
+    }
+
+    // Only cancelled registrations remain
     for (const registration of registrations) {
       await ctx.db.delete(registration._id);
     }
-
-    // Delete the event
     await ctx.db.delete(args.eventId);
 
     return { success: true };

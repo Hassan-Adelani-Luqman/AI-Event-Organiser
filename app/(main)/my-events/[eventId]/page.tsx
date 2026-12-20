@@ -21,6 +21,7 @@ import {
   Download,
   Search,
   Eye,
+  Ban,
 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
@@ -70,6 +71,20 @@ export default function EventDashboardPage() {
   );
 
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const { mutate: cancelEvent, isPending: isCancelling } = useMutationState(
+    api.events.cancelEvent
+  );
+
+  const handleCancel = async () => {
+    if (!dashboardData) return;
+    try {
+      await cancelEvent({ eventId: dashboardData.event._id });
+      toast.success("Event cancelled");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to cancel event"));
+    }
+  };
 
   const handleDelete = async () => {
     if (!dashboardData) return;
@@ -202,21 +217,46 @@ export default function EventDashboardPage() {
               <Eye className="w-4 h-4" />
               View
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmingDelete(true)}
-              disabled={isDeleting}
-              className="text-red-500 hover:text-red-600 gap-2 flex-1"
-            >
-              <Trash2 className="w-4 h-4" />
-              {isDeleting ? "Deleting..." : "Delete"}
-            </Button>
+            {/* With registrations an event can only be cancelled, so
+                attendees are told rather than left with dead tickets */}
+            {stats.totalRegistrations > 0 ? (
+              !event.cancelledAt &&
+              now <= event.endDate && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmingCancel(true)}
+                  disabled={isCancelling}
+                  className="text-red-500 hover:text-red-600 gap-2 flex-1"
+                >
+                  <Ban className="w-4 h-4" />
+                  Cancel event
+                </Button>
+              )
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmingDelete(true)}
+                disabled={isDeleting}
+                className="text-red-500 hover:text-red-600 gap-2 flex-1"
+              >
+                <Trash2 className="w-4 h-4" />
+                {isDeleting ? "Deleting..." : "Delete"}
+              </Button>
+            )}
           </div>
         </div>
 
+        {event.cancelledAt && (
+          <div className="mb-8 rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+            You cancelled this event. It&apos;s hidden from Explore and nobody can
+            register or check in.
+          </div>
+        )}
+
         {/* Check-in opens 2 hours before the start and runs until the end */}
-        {isCheckInOpen(event, now) ? (
+        {event.cancelledAt ? null : isCheckInOpen(event, now) ? (
           <Button
             size="lg"
             className="mb-8 w-full gap-2 h-10 bg-linear-to-r from-orange-500 via-pink-500 to-red-500 text-white hover:scale-[1.02]"
@@ -363,6 +403,15 @@ export default function EventDashboardPage() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <ConfirmDialog
+        open={confirmingCancel}
+        onOpenChange={setConfirmingCancel}
+        title="Cancel this event?"
+        description="It will be marked as cancelled, taken off Explore and search, and nobody will be able to register or check in. This can't be undone."
+        confirmLabel="Cancel event"
+        onConfirm={handleCancel}
+      />
 
       <ConfirmDialog
         open={confirmingDelete}

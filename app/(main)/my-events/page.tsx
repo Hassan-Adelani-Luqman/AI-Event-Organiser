@@ -83,7 +83,10 @@ export default function MyEventsPage() {
                 event={event}
                 action="event"
                 onClick={() => handleEventClick(event._id)}
-                onDelete={setEventToDelete}
+                // Events people registered for are cancelled from their dashboard
+                onDelete={
+                  event.registrationCount === 0 ? setEventToDelete : undefined
+                }
               />
             ))}
           </div>

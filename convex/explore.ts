@@ -6,11 +6,15 @@ import type { Doc } from "./_generated/dataModel";
 // Keeps every explore query bounded however many events exist.
 const SCAN_LIMIT = 500;
 
-/** Events that haven't ended yet (so in-progress ones count), soonest first. */
+/**
+ * Events that haven't ended (so in-progress ones count) and weren't
+ * cancelled, soonest first.
+ */
 function openEvents(ctx: QueryCtx, now: number) {
   return ctx.db
     .query("events")
-    .withIndex("by_end_date", (q) => q.gte("endDate", now));
+    .withIndex("by_end_date", (q) => q.gte("endDate", now))
+    .filter((q) => q.eq(q.field("cancelledAt"), undefined));
 }
 
 function byPopularity(a: Doc<"events">, b: Doc<"events">) {
@@ -56,6 +60,7 @@ export const getEventsByCity = query({
       .withIndex("by_city_end", (q) =>
         q.eq("citySlug", args.citySlug).gte("endDate", Date.now())
       )
+      .filter((q) => q.eq(q.field("cancelledAt"), undefined))
       .take(args.limit ?? 4);
   },
 });
@@ -72,6 +77,7 @@ export const getEventsByCategory = query({
       .withIndex("by_category_end", (q) =>
         q.eq("category", args.category).gte("endDate", Date.now())
       )
+      .filter((q) => q.eq(q.field("cancelledAt"), undefined))
       .take(args.limit ?? 12);
   },
 });

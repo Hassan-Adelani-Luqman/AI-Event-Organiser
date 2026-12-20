@@ -64,6 +64,9 @@ export default defineSchema({
     currency: v.string(), // ISO code, e.g. "RWF"
     registrationCount: v.number(),
 
+    // Set when the organizer cancels; the event stays visible with a notice
+    cancelledAt: v.optional(v.number()),
+
     // Customization
     coverImage: v.optional(v.string()),
     themeColor: v.optional(v.string()),

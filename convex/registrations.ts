@@ -24,6 +24,9 @@ export const registerForEvent = mutation({
     if (!event) {
       throw new ConvexError("Event not found");
     }
+    if (event.cancelledAt) {
+      throw new ConvexError("This event has been cancelled");
+    }
     if (event.endDate < Date.now()) {
       throw new ConvexError("This event has ended");
     }
@@ -228,6 +231,9 @@ export const checkInAttendee = mutation({
 
     if (registration.status === "cancelled") {
       throw new ConvexError("This ticket was cancelled");
+    }
+    if (event.cancelledAt) {
+      throw new ConvexError("This event has been cancelled");
     }
 
     // Check if already checked in

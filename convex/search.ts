@@ -22,7 +22,12 @@ export const searchEvents = query({
           ? q.search("title", text).eq("category", category)
           : q.search("title", text)
       )
-      .filter((q) => q.gte(q.field("endDate"), Date.now()))
+      .filter((q) =>
+        q.and(
+          q.gte(q.field("endDate"), Date.now()),
+          q.eq(q.field("cancelledAt"), undefined)
+        )
+      )
       .take(Math.min(args.limit ?? 5, 50));
   },
 });

@@ -148,3 +148,86 @@ describe("event dashboard", () => {
     ).toEqual([]);
   });
 });
+
+describe("cancelEvent and deleteEvent", () => {
+  async function withAttendee() {
+    const ctx = await setup();
+    const eventId = await ctx.asOrganizer.mutation(
+      api.events.createEvent,
+      makeEventInput(Date.now())
+    );
+    await ctx.asStranger.mutation(api.registrations.registerForEvent, {
+      eventId,
+      attendeeName: "Sam",
+      attendeeEmail: "sam@example.com",
+    });
+    return { ...ctx, eventId };
+  }
+
+  test("won't delete an event people are registered for", async () => {
+    const { asOrganizer, eventId } = await withAttendee();
+    await expect(
+      asOrganizer.mutation(api.events.deleteEvent, { eventId })
+    ).rejects.toThrow(/Cancel it instead/);
+  });
+
+  test("deletes an event with no confirmed registrations", async () => {
+    const { t, asOrganizer } = await setup();
+    const eventId = await asOrganizer.mutation(
+      api.events.createEvent,
+      makeEventInput(Date.now())
+    );
+    await asOrganizer.mutation(api.events.deleteEvent, { eventId });
+    expect(await t.run((ctx) => ctx.db.get(eventId))).toBeNull();
+  });
+
+  test("a cancelled event leaves explore and stops registrations, edits and check-in", async () => {
+    const { t, asOrganizer, asStranger, eventId } = await withAttendee();
+    await asOrganizer.mutation(api.events.cancelEvent, { eventId });
+
+    expect(await t.query(api.explore.getPopularEvents, {})).toEqual([]);
+    expect(
+      await t.query(api.explore.getEventsByCity, { citySlug: "kigali" })
+    ).toEqual([]);
+    expect(await t.query(api.explore.getCategoryCounts, {})).toEqual({});
+
+    const event = await t.run((ctx) => ctx.db.get(eventId));
+    expect(event?.cancelledAt).toBeTypeOf("number");
+
+    const newcomer = t.withIdentity({ name: "Bo", email: "bo@example.com", subject: "bo" });
+    await newcomer.mutation(api.users.store, {});
+    await expect(
+      newcomer.mutation(api.registrations.registerForEvent, {
+        eventId,
+        attendeeName: "Bo",
+        attendeeEmail: "bo@example.com",
+      })
+    ).rejects.toThrow(/cancelled/);
+
+    await expect(
+      asOrganizer.mutation(api.events.updateEvent, {
+        eventId,
+        ...makeEventInput(Date.now()),
+      })
+    ).rejects.toThrow(/cancelled/);
+
+    const [ticket] = await asStranger.query(api.registrations.getMyRegistrations, {});
+    await expect(
+      asOrganizer.mutation(api.registrations.checkInAttendee, {
+        eventId,
+        qrCode: ticket.qrCode,
+      })
+    ).rejects.toThrow(/cancelled/);
+  });
+
+  test("only the organizer can cancel, and only once", async () => {
+    const { asOrganizer, asStranger, eventId } = await withAttendee();
+    await expect(
+      asStranger.mutation(api.events.cancelEvent, { eventId })
+    ).rejects.toThrow(/not authorized/);
+    await asOrganizer.mutation(api.events.cancelEvent, { eventId });
+    await expect(
+      asOrganizer.mutation(api.events.cancelEvent, { eventId })
+    ).rejects.toThrow(/already cancelled/);
+  });
+});

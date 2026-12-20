@@ -92,6 +92,27 @@ test("organizer creates an event, an attendee registers and is checked in", asyn
   await organizer.getByRole("button", { name: "Check In" }).click();
   await expect(organizer.getByText("Attendee checked in successfully")).toBeVisible();
   await expect(organizer.getByRole("tab", { name: "Checked In (1)" })).toBeVisible();
+
+  // With people registered, the event can't be deleted, only cancelled
+  await expect(organizer.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await organizer.getByRole("button", { name: "Cancel event" }).click();
+  await organizer
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Cancel event" })
+    .click();
+  await expect(organizer.getByText("You cancelled this event.")).toBeVisible();
+
+  // ...and attendees are told
+  await attendee.goto(eventUrl);
+  await expect(
+    attendee.getByText("This event has been cancelled by the organizer.")
+  ).toBeVisible();
+  await attendee.goto("/my-tickets");
+  await expect(
+    attendee
+      .locator('[data-slot="card"]', { hasText: title })
+      .getByText("Cancelled", { exact: true })
+  ).toBeVisible();
 });
 
 test("city pages list events in that city", async ({ page }) => {

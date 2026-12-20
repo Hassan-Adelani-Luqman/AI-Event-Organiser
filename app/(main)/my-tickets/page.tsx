@@ -73,10 +73,16 @@ export default function MyTicketsPage() {
   // A ticket stays usable until its event ends, so late arrivals can
   // still open the QR code.
   const upcomingTickets = ticketsWithEvents.filter(
-    (reg) => reg.event.endDate >= now && reg.status === "confirmed"
+    (reg) =>
+      reg.event.endDate >= now &&
+      reg.status === "confirmed" &&
+      !reg.event.cancelledAt
   );
+  // Cancelled by the attendee, or the whole event cancelled by its organizer
   const cancelledTickets = ticketsWithEvents.filter(
-    (reg) => reg.event.endDate >= now && reg.status === "cancelled"
+    (reg) =>
+      reg.event.endDate >= now &&
+      (reg.status === "cancelled" || reg.event.cancelledAt)
   );
   const pastTickets = ticketsWithEvents.filter(
     (reg) => reg.event.endDate < now
@@ -116,8 +122,8 @@ export default function MyTicketsPage() {
           <div className="mb-12">
             <h2 className="text-2xl font-bold mb-4">Cancelled</h2>
             <p className="text-muted-foreground mb-4">
-              You can register again from the event page if there are still
-              places.
+              Events you cancelled, or that their organizer called off. You can
+              register again for your own cancellations if there are places.
             </p>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
