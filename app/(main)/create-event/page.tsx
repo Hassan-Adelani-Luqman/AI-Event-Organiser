@@ -36,6 +36,8 @@ import {
 import UnsplashImagePicker from "@/components/unsplash-image-picker";
 import { CitySelect, DistrictSelect } from "@/components/city-select";
 import { getCity } from "@/convex/lib/locations";
+import { REGION } from "@/convex/lib/region";
+import { TZDate } from "@date-fns/tz";
 import AIEventCreator from "./_components/ai-event-creator";
 import type { GeneratedEvent } from "@/convex/lib/aiEvent";
 import { CATEGORIES } from "@/lib/data";
@@ -113,12 +115,19 @@ export default function CreateEventPage() {
     "#831843",
   ];
 
+  // The picked day and time are Kigali wall-clock time, wherever the
+  // organizer's browser happens to be.
   const combineDateTime = (date: Date | undefined, time: string) => {
     if (!date || !time) return null;
     const [hh, mm] = time.split(":").map(Number);
-    const d = new Date(date);
-    d.setHours(hh, mm, 0, 0);
-    return d;
+    return new TZDate(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      hh,
+      mm,
+      REGION.timezone
+    );
   };
 
   const onSubmit = async (data: EventFormValues) => {
@@ -142,7 +151,7 @@ export default function CreateEventPage() {
         tags: [data.category],
         startDate: start.getTime(),
         endDate: end.getTime(),
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: REGION.timezone,
         locationType: data.locationType,
         venue: data.venue || undefined,
         address: data.address || undefined,
@@ -250,7 +259,7 @@ export default function CreateEventPage() {
           <div className="grid grid-cols-2 gap-6">
             {/* Start */}
             <div className="space-y-2">
-              <Label className="text-sm">Start</Label>
+              <Label className="text-sm">Start (Kigali time)</Label>
               <div className="grid grid-cols-[1fr_auto] gap-2">
                 <Popover>
                   <PopoverTrigger asChild>
@@ -285,7 +294,7 @@ export default function CreateEventPage() {
 
             {/* End */}
             <div className="space-y-2">
-              <Label className="text-sm">End</Label>
+              <Label className="text-sm">End (Kigali time)</Label>
               <div className="grid grid-cols-[1fr_auto] gap-2">
                 <Popover>
                   <PopoverTrigger asChild>
@@ -438,6 +447,9 @@ export default function CreateEventPage() {
             {ticketType === "paid" && (
               <Input
                 type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
                 placeholder="Ticket price (RWF)"
                 {...register("ticketPrice", { valueAsNumber: true })}
               />
@@ -449,6 +461,9 @@ export default function CreateEventPage() {
             <Label className="text-sm">Capacity</Label>
             <Input
               type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
               {...register("capacity", { valueAsNumber: true })}
               placeholder="Ex: 100"
             />

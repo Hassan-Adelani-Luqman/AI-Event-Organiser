@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, MapPin, Users, ArrowRight, Loader2 } from "lucide-react";
-import { format } from "date-fns";
 import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { getCity } from "@/convex/lib/locations";
 import { REGION } from "@/convex/lib/region";
-import { formatLocation } from "@/lib/format";
+import { formatEventDate, formatLocation } from "@/lib/format";
 import Image from "next/image";
 
 import { Badge } from "@/components/ui/badge";
@@ -145,7 +144,7 @@ export default function ExplorePage() {
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4" />
                           <span className="text-sm">
-                            {format(event.startDate, "PPP")}
+                            {formatEventDate(event.startDate, "PPP", event.timezone)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">

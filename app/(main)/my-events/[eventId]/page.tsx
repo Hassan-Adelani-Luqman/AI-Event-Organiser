@@ -1,11 +1,10 @@
 "use client";
 
-import { formatLocation } from "@/lib/format";
+import { formatEventDate, formatLocation, formatPrice } from "@/lib/format";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { format } from "date-fns";
 import {
   ArrowLeft,
   Calendar,
@@ -181,7 +180,7 @@ export default function EventDashboardPage() {
               </Badge>
               <div className="flex items-center gap-1">
                 <Calendar className="w-4 h-4" />
-                <span>{format(event.startDate, "PPP")}</span>
+                <span>{formatEventDate(event.startDate, "PPP", event.timezone)}</span>
               </div>
               <div className="flex items-center gap-1">
                 <MapPin className="w-4 h-4" />
@@ -263,7 +262,7 @@ export default function EventDashboardPage() {
                   <TrendingUp className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">₹{stats.totalRevenue}</p>
+                  <p className="text-2xl font-bold">{formatPrice(stats.totalRevenue, event.currency)}</p>
                   <p className="text-sm text-muted-foreground">Revenue</p>
                 </div>
               </CardContent>

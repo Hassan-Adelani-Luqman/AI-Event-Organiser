@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
+import { formatEventDate } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useConvexMutation } from "@/hooks/use-convex-query";
-import { format } from "date-fns";
 import { CheckCircle, Circle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
@@ -58,8 +58,8 @@ export function AttendeeCard({
             <span>
               {registration.checkedIn ? "⏰ Checked in" : "📅 Registered"}{" "}
               {registration.checkedIn && registration.checkedInAt
-                ? format(registration.checkedInAt, "PPp")
-                : format(registration.registeredAt, "PPp")}
+                ? formatEventDate(registration.checkedInAt, "PPp")
+                : formatEventDate(registration.registeredAt, "PPp")}
             </span>
             <span className="font-mono">QR: {registration.qrCode}</span>
           </div>

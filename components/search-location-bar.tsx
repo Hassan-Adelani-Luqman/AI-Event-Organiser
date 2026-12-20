@@ -4,10 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import type * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, MapPin, Calendar, Loader2 } from "lucide-react";
-import { format } from "date-fns";
 import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
-import { formatLocation } from "@/lib/format";
+import { formatEventDate, formatLocation } from "@/lib/format";
 import { getCategoryIcon } from "@/lib/data";
 
 import { Input } from "@/components/ui/input";
@@ -125,7 +124,7 @@ export default function SearchLocationBar() {
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Calendar className="w-3 h-3" />
-                            {format(event.startDate, "MMM dd")}
+                            {formatEventDate(event.startDate, "MMM dd", event.timezone)}
                           </span>
                           <span className="flex items-center gap-1">
                             <MapPin className="w-3 h-3" />

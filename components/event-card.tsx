@@ -1,9 +1,8 @@
 "use client";
 
-import { formatLocation } from "@/lib/format";
+import { formatEventDate, formatLocation } from "@/lib/format";
 import { Calendar, MapPin, Users, Trash2, X, QrCode, Eye } from "lucide-react";
 import type * as React from "react";
-import { format } from "date-fns";
 import Image from "next/image";
 import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,7 +60,7 @@ export default function EventCard({
               {event.title}
             </h3>
             <p className="text-xs text-muted-foreground mb-1">
-              {format(event.startDate, "EEE, dd MMM, HH:mm")}
+              {formatEventDate(event.startDate, "EEE, dd MMM, HH:mm", event.timezone)}
             </p>
             <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
               <MapPin className="w-3 h-3" />
@@ -123,7 +122,7 @@ export default function EventCard({
         <div className="space-y-2 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4" />
-            <span>{format(event.startDate, "PPP")}</span>
+            <span>{formatEventDate(event.startDate, "PPP", event.timezone)}</span>
           </div>
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4" />

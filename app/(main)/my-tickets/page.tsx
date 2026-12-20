@@ -1,10 +1,9 @@
 /* eslint-disable react-hooks/purity */
 "use client";
 
-import { formatLocation } from "@/lib/format";
+import { formatEventDate, formatLocation } from "@/lib/format";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
 import { Calendar, MapPin, Loader2, Ticket } from "lucide-react";
 import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
@@ -178,7 +177,7 @@ export default function MyTicketsPage() {
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />
                   <span>
-                    {format(selectedTicket.event.startDate, "PPP, h:mm a")}
+                    {formatEventDate(selectedTicket.event.startDate, "PPP, h:mm a", selectedTicket.event.timezone)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">

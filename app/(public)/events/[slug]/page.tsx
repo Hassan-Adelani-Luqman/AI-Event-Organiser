@@ -1,12 +1,11 @@
 /* eslint-disable react-hooks/purity */
 "use client";
 
-import { formatLocation } from "@/lib/format";
+import { formatEventDate, formatLocation, formatPrice } from "@/lib/format";
 import { useParams, useRouter } from "next/navigation";
 import { notFound } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
-import { format } from "date-fns";
 import {
   Calendar,
   MapPin,
@@ -119,13 +118,13 @@ export default function EventDetailPage() {
           <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5" />
-              <span>{format(event.startDate, "EEEE, MMMM dd, yyyy")}</span>
+              <span>{formatEventDate(event.startDate, "EEEE, MMMM dd, yyyy", event.timezone)}</span>
             </div>
             <div className="flex items-center gap-2">
               <Clock className="w-5 h-5" />
               <span>
-                {format(event.startDate, "h:mm a")} -{" "}
-                {format(event.endDate, "h:mm a")}
+                {formatEventDate(event.startDate, "h:mm a", event.timezone)} -{" "}
+                {formatEventDate(event.endDate, "h:mm a", event.timezone)}
               </span>
             </div>
           </div>
@@ -250,7 +249,7 @@ export default function EventDetailPage() {
                   <p className="text-3xl font-bold">
                     {event.ticketType === "free"
                       ? "Free"
-                      : `₹${event.ticketPrice}`}
+                      : formatPrice(event.ticketPrice ?? 0, event.currency)}
                   </p>
                   {event.ticketType === "paid" && (
                     <p className="text-xs text-muted-foreground mt-1">
@@ -279,7 +278,7 @@ export default function EventDetailPage() {
                       <span className="text-sm">Date</span>
                     </div>
                     <p className="font-semibold text-sm">
-                      {format(event.startDate, "MMM dd")}
+                      {formatEventDate(event.startDate, "MMM dd", event.timezone)}
                     </p>
                   </div>
 
@@ -289,7 +288,7 @@ export default function EventDetailPage() {
                       <span className="text-sm">Time</span>
                     </div>
                     <p className="font-semibold text-sm">
-                      {format(event.startDate, "h:mm a")}
+                      {formatEventDate(event.startDate, "h:mm a", event.timezone)}
                     </p>
                   </div>
                 </div>

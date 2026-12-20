@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPrice } from "@/lib/format";
 import { useState } from "react";
 import type * as React from "react";
 import { useRouter } from "next/navigation";
@@ -125,7 +126,7 @@ export default function RegisterModal({
                 "Free Event"
               ) : (
                 <span>
-                  Price: ₹{event.ticketPrice}{" "}
+                  Price: {formatPrice(event.ticketPrice ?? 0, event.currency)}{" "}
                   <span className="text-xs">(Pay at venue)</span>
                 </span>
               )}
