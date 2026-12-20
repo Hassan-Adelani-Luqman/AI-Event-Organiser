@@ -94,12 +94,18 @@ export default defineSchema({
   // Registrations/Tickets
   registrations: defineTable({
     eventId: v.id("events"),
-    userId: v.id("users"),
+    // Unset for guests who registered without an account
+    userId: v.optional(v.id("users")),
 
     // Attendee info
     attendeeName: v.string(),
     attendeeEmail: v.string(),
     attendeePhone: v.optional(v.string()), // +2507XXXXXXXX
+    // Agreed to hear about the organizer's other events
+    marketingOptIn: v.optional(v.boolean()),
+
+    // Secret for the public ticket page /tickets/[token]
+    ticketToken: v.optional(v.string()),
 
     // QR Code for entry
     qrCode: v.string(), // Unique ID for QR
@@ -116,7 +122,10 @@ export default defineSchema({
     .index("by_event", ["eventId"])
     .index("by_user", ["userId"])
     .index("by_event_user", ["eventId", "userId"])
-    .index("by_qr_code", ["qrCode"]),
+    .index("by_qr_code", ["qrCode"])
+    .index("by_event_email", ["eventId", "attendeeEmail"])
+    .index("by_email", ["attendeeEmail"])
+    .index("by_ticket_token", ["ticketToken"]),
 
   // Meeting links for online events, kept apart from the event so that
   // queries listing events can't leak them (see events.getOnlineLink)

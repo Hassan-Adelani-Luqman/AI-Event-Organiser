@@ -1,93 +1,165 @@
 import { getCurrentUser, getOrganizedEvent, requireUser } from "./lib/auth";
+import { queueEmail } from "./lib/email";
+import { describeWhen, ticketLinksEmail } from "./lib/emailTemplates";
+import { consumeRateLimit } from "./lib/rateLimit";
+import {
+  cancelConfirmedRegistration,
+  confirmRegistration,
+  ticketUrl,
+} from "./lib/tickets";
 import { validateAttendee } from "./lib/validation";
 import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 
-// The ticket code encoded in the QR. A random UUID can't be guessed from
-// the time of registration, unlike the old timestamp-based codes.
-function generateQRCode() {
-  return crypto.randomUUID();
-}
+const HOUR = 60 * 60 * 1000;
 
-// Register for an event
+const attendeeArgs = {
+  eventId: v.id("events"),
+  attendeeName: v.string(),
+  attendeeEmail: v.string(),
+  attendeePhone: v.optional(v.string()),
+  marketingOptIn: v.optional(v.boolean()),
+};
+
+// Register the signed-in user for an event; their ticket is emailed
 export const registerForEvent = mutation({
-  args: {
-    eventId: v.id("events"),
-    attendeeName: v.string(),
-    attendeeEmail: v.string(),
-    attendeePhone: v.optional(v.string()),
-  },
+  args: attendeeArgs,
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-
     const event = await ctx.db.get(args.eventId);
-    if (!event) {
-      throw new ConvexError("Event not found");
-    }
-    if (event.cancelledAt) {
-      throw new ConvexError("This event has been cancelled");
-    }
-    if (event.endDate < Date.now()) {
-      throw new ConvexError("This event has ended");
-    }
-    if (event.organizerId === user._id) {
-      throw new ConvexError("Organizers can't register for their own event");
-    }
+    if (!event) throw new ConvexError("Event not found");
+
+    const { registrationId } = await confirmRegistration(ctx, {
+      event,
+      userId: user._id,
+      attendee: validateAttendee(args.attendeeName, args.attendeeEmail, args.attendeePhone),
+      marketingOptIn: args.marketingOptIn ?? false,
+    });
+    return registrationId;
+  },
+});
+
+// Register without an account. The ticket is emailed and also reachable
+// at /tickets/[ticketToken]; it joins the user's account if they later
+// sign up with the same (verified) email.
+export const registerAsGuest = mutation({
+  args: attendeeArgs,
+  handler: async (ctx, args) => {
+    const event = await ctx.db.get(args.eventId);
+    if (!event) throw new ConvexError("Event not found");
     const attendee = validateAttendee(
       args.attendeeName,
       args.attendeeEmail,
       args.attendeePhone
     );
 
-    // Check if user already registered
-    const existingRegistration = await ctx.db
+    // No account to hold responsible, so limit by email and by event
+    await consumeRateLimit(ctx, `guest-register:${attendee.attendeeEmail}`, {
+      limit: 5,
+      windowMs: HOUR,
+    });
+    await consumeRateLimit(ctx, `guest-register-event:${event._id}`, {
+      limit: 300,
+      windowMs: HOUR,
+    });
+
+    const { ticketToken } = await confirmRegistration(ctx, {
+      event,
+      attendee,
+      marketingOptIn: args.marketingOptIn ?? false,
+    });
+    return { ticketToken };
+  },
+});
+
+// A ticket by its secret link: what the public ticket page shows
+export const getTicket = query({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    if (!token) return null;
+    const registration = await ctx.db
       .query("registrations")
-      .withIndex("by_event_user", (q) =>
-        q.eq("eventId", args.eventId).eq("userId", user._id)
-      )
+      .withIndex("by_ticket_token", (q) => q.eq("ticketToken", token))
       .unique();
+    if (!registration) return null;
 
-    if (existingRegistration?.status === "confirmed") {
-      throw new ConvexError("You are already registered for this event");
+    const event = await ctx.db.get(registration.eventId);
+    if (!event) return null;
+
+    const canJoin =
+      event.locationType === "online" &&
+      registration.status === "confirmed" &&
+      !event.cancelledAt;
+    const link = canJoin
+      ? await ctx.db
+          .query("onlineLinks")
+          .withIndex("by_event", (q) => q.eq("eventId", event._id))
+          .unique()
+      : null;
+
+    return {
+      attendeeName: registration.attendeeName,
+      qrCode: registration.qrCode,
+      status: registration.status,
+      checkedIn: registration.checkedIn,
+      event,
+      onlineUrl: link?.url ?? null,
+    };
+  },
+});
+
+// Cancel a ticket from its secret link (for guests)
+export const cancelByToken = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const registration = token
+      ? await ctx.db
+          .query("registrations")
+          .withIndex("by_ticket_token", (q) => q.eq("ticketToken", token))
+          .unique()
+      : null;
+    if (!registration) throw new ConvexError("Ticket not found");
+    await cancelConfirmedRegistration(ctx, registration);
+    return { success: true };
+  },
+});
+
+// Email links to every upcoming ticket for an address. Always answers the
+// same way, so it doesn't reveal which emails have tickets.
+export const requestTicketLinks = mutation({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    const email = args.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new ConvexError("Please enter a valid email address");
     }
-
-    if (event.registrationCount >= event.capacity) {
-      throw new ConvexError("Event is full");
-    }
-
-    // Someone who cancelled can register again: reuse their registration.
-    if (existingRegistration) {
-      await ctx.db.patch(existingRegistration._id, {
-        ...attendee,
-        status: "confirmed",
-        checkedIn: false,
-        checkedInAt: undefined,
-        registeredAt: Date.now(),
-      });
-      await ctx.db.patch(args.eventId, {
-        registrationCount: event.registrationCount + 1,
-      });
-      return existingRegistration._id;
-    }
-
-    // Create registration
-    const qrCode = generateQRCode();
-    const registrationId = await ctx.db.insert("registrations", {
-      eventId: args.eventId,
-      userId: user._id,
-      ...attendee,
-      qrCode: qrCode,
-      checkedIn: false,
-      status: "confirmed",
-      registeredAt: Date.now(),
+    await consumeRateLimit(ctx, `ticket-links:${email}`, {
+      limit: 3,
+      windowMs: HOUR,
     });
 
-    // Update event registration count
-    await ctx.db.patch(args.eventId, {
-      registrationCount: event.registrationCount + 1,
-    });
+    const registrations = await ctx.db
+      .query("registrations")
+      .withIndex("by_email", (q) => q.eq("attendeeEmail", email))
+      .collect();
 
-    return registrationId;
+    const now = Date.now();
+    const tickets = [];
+    for (const registration of registrations) {
+      if (registration.status !== "confirmed" || !registration.ticketToken) continue;
+      const event = await ctx.db.get(registration.eventId);
+      if (!event || event.cancelledAt || event.endDate < now) continue;
+      tickets.push({
+        title: event.title,
+        when: describeWhen(event),
+        url: ticketUrl(registration.ticketToken),
+      });
+    }
+
+    if (tickets.length > 0) {
+      await queueEmail(ctx, { kind: "ticket-links", to: email, ...ticketLinksEmail(tickets) });
+    }
+    return { success: true };
   },
 });
 
@@ -139,49 +211,17 @@ export const getMyRegistrations = query({
   },
 });
 
-// Cancel registration
+// Cancel one of the signed-in user's registrations
 export const cancelRegistration = mutation({
   args: { registrationId: v.id("registrations") },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-
     const registration = await ctx.db.get(args.registrationId);
-    if (!registration) {
-      throw new ConvexError("Registration not found");
-    }
-
-    // Check if user owns this registration
+    if (!registration) throw new ConvexError("Registration not found");
     if (registration.userId !== user._id) {
       throw new ConvexError("You are not authorized to cancel this registration");
     }
-
-    if (registration.status === "cancelled") {
-      throw new ConvexError("This registration is already cancelled");
-    }
-    if (registration.checkedIn) {
-      throw new ConvexError("You've already checked in to this event");
-    }
-
-    const event = await ctx.db.get(registration.eventId);
-    if (!event) {
-      throw new ConvexError("Event not found");
-    }
-    if (event.endDate < Date.now()) {
-      throw new ConvexError("This event has already ended");
-    }
-
-    // Update registration status
-    await ctx.db.patch(args.registrationId, {
-      status: "cancelled",
-    });
-
-    // Decrement event registration count
-    if (event.registrationCount > 0) {
-      await ctx.db.patch(registration.eventId, {
-        registrationCount: event.registrationCount - 1,
-      });
-    }
-
+    await cancelConfirmedRegistration(ctx, registration);
     return { success: true };
   },
 });

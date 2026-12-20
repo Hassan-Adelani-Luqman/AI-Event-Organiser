@@ -220,7 +220,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Check attendee details, returning them trimmed (phone normalised). */
 export function validateAttendee(name: string, email: string, phone?: string) {
   const attendeeName = requiredText(name, 100, "Name");
-  const attendeeEmail = email.trim();
+  // Lower-cased, since emails match guest tickets to accounts
+  const attendeeEmail = email.trim().toLowerCase();
   if (attendeeEmail.length > 254 || !EMAIL_PATTERN.test(attendeeEmail)) {
     fail("Please enter a valid email address");
   }
