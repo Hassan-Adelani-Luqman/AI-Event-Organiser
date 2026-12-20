@@ -1,11 +1,10 @@
-/* eslint-disable react-hooks/incompatible-library */
 "use client";
 
 import { useTranslations } from "next-intl";
 import type messages from "@/messages/en.json";
 import { useEffect, useMemo, useState } from "react";
 import type * as React from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format, startOfToday } from "date-fns";
@@ -232,10 +231,10 @@ export default function EventForm({
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
     reset,
     getValues,
+    subscribe,
     control,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -259,24 +258,41 @@ export default function EventForm({
     if (!draftKey) return;
     const draft = readDraft(draftKey);
     if (draft) reset({ ...getValues(), ...draft });
-    const subscription = watch((values) =>
-      localStorage.setItem(draftKey, JSON.stringify(values))
-    );
-    return () => subscription.unsubscribe();
-  }, [draftKey, reset, getValues, watch]);
+    return subscribe({
+      formState: { values: true },
+      callback: ({ values }) =>
+        localStorage.setItem(draftKey, JSON.stringify(values)),
+    });
+  }, [draftKey, reset, getValues, subscribe]);
 
-  const themeColor = watch("themeColor");
-  const ticketType = watch("ticketType");
-  const citySlug = watch("citySlug");
-  const locationType = watch("locationType");
+  const [
+    themeColor,
+    ticketType,
+    citySlug,
+    locationType,
+    startDate,
+    endDate,
+    coverImage,
+    coverImageCredit,
+    startTime,
+    endTime,
+  ] = useWatch({
+    control,
+    name: [
+      "themeColor",
+      "ticketType",
+      "citySlug",
+      "locationType",
+      "startDate",
+      "endDate",
+      "coverImage",
+      "coverImageCredit",
+      "startTime",
+      "endTime",
+    ],
+  });
   const isOnline = locationType === "online";
-  const startDate = watch("startDate");
-  const endDate = watch("endDate");
-  const coverImage = watch("coverImage");
-  const coverImageCredit = watch("coverImageCredit");
   const trackPhotoDownload = useAction(api.images.trackPhotoDownload);
-  const startTime = watch("startTime");
-  const endTime = watch("endTime");
 
   // Color presets - all available to everyone
   const colorPresets = [
