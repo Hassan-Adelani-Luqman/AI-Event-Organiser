@@ -1,370 +1,173 @@
-# 🎉 Spott - AI Event Organiser
+# Spott
 
-> Delightful Events Start Here
+Find and host events in Rwanda. People browse by city or interest and register in seconds, with or without an account. Organizers draft events with AI, check people in at the door, and keep attendees updated by email.
 
-A modern, full-stack event management platform built with Next.js 16, featuring AI-powered event creation, real-time updates, and seamless user experience.
+Built with Next.js 16, Convex, Clerk and TypeScript.
 
-![Next.js](https://img.shields.io/badge/Next.js-16.0-black?style=flat-square&logo=next.js)
-![React](https://img.shields.io/badge/React-19.2-blue?style=flat-square&logo=react)
-![Convex](https://img.shields.io/badge/Convex-Backend-orange?style=flat-square)
-![Clerk](https://img.shields.io/badge/Clerk-Auth-purple?style=flat-square)
+## Features
 
-## ✨ Features
+**For attendees**
+- Browse events by city (Kigali, Musanze, Rubavu, Huye and every district) or category, and search by title
+- A "For You" row based on the interests you pick (optional onboarding)
+- Register as a guest with just a name and email, or with an account
+- Tickets by email: a QR code image, a link to the ticket page and a calendar invite, plus a reminder the day before and notices if the event changes or is cancelled
+- Ticket pages that work from the emailed link, and "Find my tickets" to get the links again
+- Guest tickets join your account when you sign up with the same verified email
+- Prices in RWF and times in Kigali time, wherever you are
+- Light and dark themes
 
-### For Attendees
-- 🔍 **Smart Event Discovery** - Browse and search events with advanced filters
-- 📍 **Location-Based Search** - Find events near you
-- 🎫 **Easy Registration** - One-click event registration with QR codes
-- 📱 **Digital Tickets** - Receive and manage tickets in your account
-- 🎯 **Personalized Recommendations** - Get event suggestions based on interests
-- 🌓 **Dark/Light Mode** - Comfortable viewing in any lighting
+**For organizers**
+- Start an event before signing in (the draft is saved in the browser)
+- Draft the title, description and category with AI (Gemini)
+- Cover photos from Unsplash, credited to the photographer
+- In-person or online events; online meeting links are only shown to the organizer and registered attendees
+- Warnings when an event clashes with Umuganda, Kwibuka commemoration week or a public holiday
+- Edit an event, or cancel it (attendees are told); events nobody registered for can be deleted
+- A dashboard with registrations, check-ins and expected door takings, plus CSV export
+- A check-in scanner that reads tickets one after another, with manual entry for codes that won't scan
 
-### For Organizers
-- 🤖 **AI Event Generator** - Create events using natural language prompts
-- 🖼️ **Unsplash Integration** - Professional cover images from millions of photos
-- 📊 **Event Dashboard** - Manage all your events in one place
-- 📈 **Attendee Management** - Track registrations and check-ins
-- 📱 **QR Code Scanner** - Quick check-in with mobile scanner
-- 🎟️ **Ticket Management** - Control capacity and ticket types
+**Under the hood**
+- Event and Explore pages are rendered on the server, with link previews for WhatsApp, X and LinkedIn, a sitemap and robots.txt
+- Server-side validation and rate limits on every action that needs them
+- UI text in a message catalog (`messages/en.json`), ready for more languages
+- Unit tests (Vitest + convex-test) and end-to-end tests (Playwright, including accessibility checks)
 
-### Technical Highlights
-- ⚡ **Real-time Updates** - Powered by Convex for instant data sync
-- 🔐 **Secure Authentication** - Clerk-based auth with JWT tokens
-- 🎨 **Modern UI** - Built with Tailwind CSS and shadcn/ui components
-- 📱 **Fully Responsive** - Works seamlessly on all devices
-- 🚀 **Server Components** - Optimized with Next.js 16 App Router
-- 🌐 **SEO Friendly** - Dynamic metadata and slugs
+## Tech stack
 
----
+| | |
+| --- | --- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Backend & database | Convex |
+| Auth | Clerk |
+| Styling | Tailwind CSS 4, shadcn/ui |
+| AI | Google Gemini (REST API) |
+| Email | Brevo |
+| Images | Unsplash |
+| i18n | next-intl |
+| Testing | Vitest, convex-test, Playwright, axe |
 
-## 🚀 Quick Start
+## Getting started
 
 ### Prerequisites
 
-- Node.js 18+ and npm
-- Git
-- Accounts on:
-  - [Convex](https://convex.dev) (Backend)
-  - [Clerk](https://clerk.com) (Authentication)
-  - [Google AI Studio](https://aistudio.google.com) (Gemini API)
-  - [Unsplash](https://unsplash.com/developers) (Image API)
+- Node.js 24 and npm
+- Accounts for [Convex](https://convex.dev), [Clerk](https://clerk.com), [Google AI Studio](https://aistudio.google.com) (Gemini), [Unsplash](https://unsplash.com/developers) and, for sending email, [Brevo](https://www.brevo.com)
 
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <your-repo-url>
-   cd ai-event-organiser
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables**
-   
-   Create a `.env` file in the root directory:
-   ```env
-   # Convex Backend
-   CONVEX_DEPLOYMENT=
-   NEXT_PUBLIC_CONVEX_URL=
-   
-   # Clerk Authentication
-   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
-   CLERK_SECRET_KEY=
-   NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
-   NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-   CLERK_JWT_ISSUER_DOMAIN=
-   
-   # Unsplash Images
-   NEXT_PUBLIC_UNSPLASH_ACCESS_KEY=
-   
-   # Google Gemini AI
-   GEMINI_API_KEY=
-   ```
-
-4. **Initialize Convex**
-   ```bash
-   npx convex dev
-   ```
-   This will:
-   - Create a new Convex project (if needed)
-   - Generate your `CONVEX_DEPLOYMENT` and `NEXT_PUBLIC_CONVEX_URL`
-   - Sync your database schema
-   - Start the Convex development server
-
-5. **Run the development server**
-   ```bash
-   npm run dev
-   ```
-
-6. **Open your browser**
-   
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
----
-
-## 🔑 API Keys Setup
-
-### 1. Convex (Backend Database)
-
-1. Go to [convex.dev](https://convex.dev)
-2. Create a new project
-3. Run `npx convex dev` - it will automatically:
-   - Set up your deployment
-   - Provide the deployment URL
-   - Update your `.env` with `CONVEX_DEPLOYMENT` and `NEXT_PUBLIC_CONVEX_URL`
-
-### 2. Clerk (Authentication)
-
-1. Go to [clerk.com](https://clerk.com)
-2. Create a new application
-3. Choose authentication methods (Email, Google, etc.)
-4. Copy API keys from the dashboard:
-   - **Publishable Key** → `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-   - **Secret Key** → `CLERK_SECRET_KEY`
-5. Go to **JWT Templates** → Create "convex" template
-6. Copy the Issuer URL → `CLERK_JWT_ISSUER_DOMAIN`
-7. **Connect Clerk to Convex:**
-   - In Convex dashboard: Settings → Authentication → Add Clerk
-   - Paste your `CLERK_JWT_ISSUER_DOMAIN`
-
-### 3. Google Gemini API (AI Generation)
-
-1. Go to [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
-2. Sign in with Google account
-3. Create API key in a project
-4. Copy API key → `GEMINI_API_KEY`
-
-### 4. Unsplash (Image Search)
-
-1. Go to [unsplash.com/developers](https://unsplash.com/developers)
-2. Register as a developer
-3. Create a new application
-4. Copy Access Key → `NEXT_PUBLIC_UNSPLASH_ACCESS_KEY`
-
----
-
-## 📁 Project Structure
-
-```
-ai-event-organiser/
-├── app/                          # Next.js 16 App Router
-│   ├── (auth)/                   # Authentication routes
-│   │   ├── sign-in/
-│   │   └── sign-up/
-│   ├── (main)/                   # Protected routes
-│   │   ├── create-event/         # AI event creator
-│   │   ├── my-events/            # Event management
-│   │   └── my-tickets/           # User tickets
-│   ├── (public)/                 # Public routes
-│   │   ├── events/[slug]/        # Event details
-│   │   └── explore/              # Event discovery
-│   ├── api/                      # API routes
-│   │   └── generate-event/       # Gemini AI endpoint
-│   ├── layout.js                 # Root layout
-│   └── page.js                   # Landing page
-├── components/                   # React components
-│   ├── ui/                       # shadcn/ui components
-│   ├── event-card.jsx
-│   ├── header.jsx
-│   ├── footer.jsx
-│   └── ...
-├── convex/                       # Convex backend
-│   ├── schema.js                 # Database schema
-│   ├── events.js                 # Event queries/mutations
-│   ├── users.js                  # User management
-│   ├── registrations.js          # Registration logic
-│   ├── auth.config.js            # Auth configuration
-│   └── ...
-├── hooks/                        # Custom React hooks
-├── lib/                          # Utility functions
-├── public/                       # Static assets
-└── .env                          # Environment variables
-```
-
----
-
-## 🎯 Key Features Explained
-
-### AI Event Generation
-Uses Google's Gemini 2.0 Flash model to generate:
-- Event titles
-- Detailed descriptions
-- Category suggestions
-- Capacity recommendations
-- Ticket type suggestions
-
-### Real-time Database
-Convex provides:
-- Instant data synchronization
-- Optimistic updates
-- Automatic caching
-- Type-safe queries
-
-### Authentication Flow
-Clerk handles:
-- Sign-up/Sign-in
-- Session management
-- JWT token generation
-- User profiles
-- Protected routes
-
-### Image Selection
-Unsplash API offers:
-- 12 images per search
-- High-quality professional photos
-- Search by keywords
-- Free usage (with attribution)
-
----
-
-## 🛠️ Tech Stack
-
-| Technology | Purpose | Version |
-|------------|---------|---------|
-| **Next.js** | React framework | 16.0.1 |
-| **React** | UI library | 19.2.0 |
-| **Convex** | Backend & database | 1.28.2 |
-| **Clerk** | Authentication | 6.34.1 |
-| **Tailwind CSS** | Styling | 4.x |
-| **shadcn/ui** | UI components | Latest |
-| **Gemini AI** | AI generation | 0.24.1 |
-| **Unsplash** | Image API | Latest |
-| **Lucide React** | Icons | 0.552.0 |
-| **React Hook Form** | Forms | 7.66.0 |
-| **Zod** | Validation | 4.1.12 |
-| **html5-qrcode** | QR scanner | 2.3.8 |
-
----
-
-## 🚢 Deployment
-
-### Deploy to Vercel (Recommended)
-
-1. **Push to GitHub:**
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git push origin main
-   ```
-
-2. **Deploy Convex to production:**
-   ```bash
-   npx convex deploy
-   ```
-   Copy the production URL and deployment name.
-
-3. **Deploy to Vercel:**
-   - Go to [vercel.com](https://vercel.com)
-   - Import your GitHub repository
-   - Add all environment variables
-   - Deploy!
-
-4. **Update Clerk:**
-   - Add Vercel URL to allowed origins
-   - Update redirect URLs if needed
-
-### Environment Variables for Production
-
-Make sure to add all variables from `.env` to your Vercel project settings.
-
----
-
-## 📝 Available Scripts
+### 1. Install
 
 ```bash
-npm run dev          # Start development server
-npm run build        # Build for production
-npm start            # Start production server
-npm run lint         # Run ESLint
-npx convex dev       # Start Convex development
-npx convex deploy    # Deploy Convex to production
+npm install
+cp .env.example .env.local
 ```
 
----
+### 2. Clerk
 
-## 🎨 Customization
+1. Create an application and copy the publishable and secret keys into `.env.local`.
+2. Go to **JWT Templates → New template → Convex**. Keep the name **`convex`**. It must include the `email_verified` claim (the Convex preset does), which is how guest tickets are matched to accounts.
+3. Note the template's **Issuer** URL for the next step.
 
-### Theme
-- Edit `app/globals.css` for global styles
-- Modify `components/theme-provider.jsx` for theme settings
-- Update Tailwind config in `postcss.config.mjs`
+### 3. Convex
 
-### Branding
-- Update `app/layout.js` metadata
-- Replace logo in `components/header.jsx`
-- Modify colors in Tailwind classes
+```bash
+npx convex dev
+```
 
-### Features
-- Add new event categories in `convex/schema.js`
-- Customize AI prompts in `app/api/generate-event/route.js`
-- Extend user onboarding in `components/onboarding-modal.jsx`
+This creates a deployment, writes `CONVEX_DEPLOYMENT` and `NEXT_PUBLIC_CONVEX_URL` to `.env.local`, and pushes the functions. Then set the server-side variables:
 
----
+```bash
+npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-instance>.clerk.accounts.dev
+npx convex env set GEMINI_API_KEY <key>
+npx convex env set UNSPLASH_ACCESS_KEY <access key>
+npx convex env set SITE_URL http://localhost:3000
+# To send email (otherwise emails are logged in the Convex dashboard):
+npx convex env set BREVO_API_KEY <key>
+npx convex env set EMAIL_FROM "Spott <tickets@your-domain>"
+```
 
-## 🐛 Troubleshooting
+Optionally load sample events in Rwanda:
 
-### Hydration Errors
-If you see hydration mismatches, ensure `suppressHydrationWarning` is on `<html>` and `<body>` tags.
+```bash
+npx convex run seed:run
+```
 
-### Clerk Authentication Issues
-- Verify JWT Issuer Domain matches Clerk dashboard
-- Check Convex has Clerk configured correctly
-- Ensure redirect URLs are set properly
+### 4. Run
 
-### Convex Connection Issues
-- Run `npx convex dev` to sync schema
-- Check `NEXT_PUBLIC_CONVEX_URL` is correct
-- Verify deployment is running
+```bash
+npx convex dev   # in one terminal
+npm run dev      # in another
+```
 
-### AI Generation Failures
-- Confirm `GEMINI_API_KEY` is valid
-- Check API quota limits
-- Review error logs in browser console
+Open [http://localhost:3000](http://localhost:3000).
 
-### Unsplash Images Not Loading
-- Verify `NEXT_PUBLIC_UNSPLASH_ACCESS_KEY`
-- Check rate limits (50 requests/hour for demo)
-- Apply for production access if needed
+## Environment variables
 
----
+**Next.js** (`.env.local`)
 
-## 📄 License
+| Variable | Purpose |
+| --- | --- |
+| `CONVEX_DEPLOYMENT`, `NEXT_PUBLIC_CONVEX_URL` | The Convex deployment (written by `npx convex dev`) |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk keys |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-in`, `/sign-up` |
+| `NEXT_PUBLIC_SITE_URL` | The site's public address, for link previews and the sitemap |
 
-This project is open source and available under the [MIT License](LICENSE).
+**Convex** (`npx convex env set`)
 
----
+| Variable | Purpose |
+| --- | --- |
+| `CLERK_JWT_ISSUER_DOMAIN` | Issuer of the Clerk `convex` JWT template |
+| `GEMINI_API_KEY` | AI event drafts |
+| `GEMINI_MODEL` | Optional; defaults to `gemini-flash-latest` |
+| `UNSPLASH_ACCESS_KEY` | Cover photo search |
+| `BREVO_API_KEY` | Sending email; without it emails are logged instead |
+| `EMAIL_FROM` | Sender, e.g. `Spott <tickets@your-domain>` (must be verified in Brevo) |
+| `SITE_URL` | The site's public address, for links in emails |
 
-## 🤝 Contributing
+## Scripts
 
-Contributions, issues, and feature requests are welcome!
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the Next.js dev server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript for the app and the Convex functions |
+| `npm test` | Unit tests (Vitest + convex-test, no services needed) |
+| `npm run test:e2e` | End-to-end tests (Playwright) |
+| `npx convex run seed:run` / `seed:clear` | Load sample events / empty every table (development only) |
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+The end-to-end tests build and start the app on port 3200 and use your Convex deployment and Clerk **development** keys. They create test users with `+clerk_test` emails in the Clerk development instance. CI runs lint, typecheck, unit tests and a build on every push.
 
----
+## Project structure
 
-## 📧 Contact
+```
+app/                  Routes (App Router)
+  (public)/           Explore, event pages, search, tickets, legal pages
+  (main)/             Create event, My Events (dashboard), My Tickets
+components/           Shared components (ui/ is shadcn/ui)
+convex/               Backend: schema, queries, mutations, actions
+  lib/                Shared logic: validation, locations, region, email
+e2e/                  Playwright tests
+hooks/, lib/          Client hooks and helpers (formatting, calendar, CSV)
+i18n/, messages/      next-intl setup and the English message catalog
+```
 
-For questions or support, please open an issue in the repository.
+## Rwanda specifics
 
----
+- **Region**: country, currency (RWF), time zone (Africa/Kigali) and phone prefix live in `convex/lib/region.ts`. Provinces, districts and cities are in `convex/lib/locations.ts`.
+- **Calendar**: `lib/rwanda-calendar.ts` warns about Umuganda, Kwibuka and fixed public holidays. Holidays whose dates move each year (Good Friday, Eid) aren't covered.
+- **Payments**: paid events are paid at the door; Spott doesn't take payments yet.
+- **Data protection**: Rwanda's Law No. 058/2021 requires registering with the National Cyber Security Authority (NCSA) and authorisation to store personal data outside Rwanda (Convex, Clerk, Brevo and Gemini do). The privacy and terms pages are drafts that need legal review.
 
-## 🙏 Acknowledgments
+## Adding a language
 
-- [Next.js](https://nextjs.org/) - The React Framework
-- [Convex](https://convex.dev/) - Backend platform
-- [Clerk](https://clerk.com/) - Authentication
-- [shadcn/ui](https://ui.shadcn.com/) - UI components
-- [Unsplash](https://unsplash.com/) - Beautiful free images
-- [Google AI](https://ai.google.dev/) - Gemini AI model
+UI text lives in `messages/en.json`, with typed keys. To add Kinyarwanda, add `messages/rw.json` and choose the locale in `i18n/request.ts` (for example from a cookie). Category, city and holiday names are in the data files above.
 
----
+## Deployment
 
-Made with ❤️ using Next.js and AI
+1. `npx convex deploy`, then set the Convex environment variables on the production deployment.
+2. Deploy the Next.js app (for example on Vercel) with the variables from `.env.example`, using the production Convex URL.
+3. In Clerk's production instance, create the `convex` JWT template and add your domain.
+4. In Brevo, verify your sender address (ideally your domain) and set `EMAIL_FROM`.
+
+## License
+
+[MIT](LICENSE)
