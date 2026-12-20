@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseGeneratedEvent } from "./aiEvent";
+import { SYSTEM_INSTRUCTION, parseGeneratedEvent } from "./aiEvent";
 
 const valid = {
   title: "  Kigali Product Night ",
@@ -39,4 +39,9 @@ describe("parseGeneratedEvent", () => {
   ])("rejects %s", (_name, input) => {
     expect(() => parseGeneratedEvent(input)).toThrow(/unexpected response/);
   });
+});
+
+test("the instructions set the Rwandan context", () => {
+  expect(SYSTEM_INSTRUCTION).toMatch(/Rwanda/);
+  expect(SYSTEM_INSTRUCTION).toMatch(/RWF/);
 });

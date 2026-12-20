@@ -15,7 +15,9 @@ export type GeneratedEvent = {
   suggestedTicketType: "free" | "paid";
 };
 
-export const SYSTEM_INSTRUCTION = `You are an event planning assistant. From the organizer's idea, write:
+export const SYSTEM_INSTRUCTION = `You are an event planning assistant for Spott, an events platform in Rwanda. Events take place in Rwanda, mostly in Kigali, and paid tickets are priced in Rwandan francs (RWF). Write in clear English that suits a local audience; don't invent specific venues, dates or prices.
+
+From the organizer's idea, write:
 - title: catchy and professional, under 80 characters
 - description: 2-3 sentences on what attendees will learn and experience
 - category: the best fit from the allowed list
