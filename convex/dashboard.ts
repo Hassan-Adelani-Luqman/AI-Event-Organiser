@@ -1,4 +1,5 @@
 import { requireUser } from "./lib/auth";
+import { dayKey } from "./lib/time";
 import { query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 
@@ -53,10 +54,11 @@ export const getEventDashboard = query({
       Math.floor(timeUntilEvent / (1000 * 60 * 60))
     );
 
-    const today = new Date().setHours(0, 0, 0, 0);
-    const startDay = new Date(event.startDate).setHours(0, 0, 0, 0);
-    const endDay = new Date(event.endDate).setHours(0, 0, 0, 0);
-    const isEventToday = today >= startDay && today <= endDay;
+    // Compare calendar days in the event's time zone, not the server's
+    const today = dayKey(now, event.timezone);
+    const isEventToday =
+      today >= dayKey(event.startDate, event.timezone) &&
+      today <= dayKey(event.endDate, event.timezone);
     const isEventPast = event.endDate < now;
 
     return {
