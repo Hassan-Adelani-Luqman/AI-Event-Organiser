@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+import { ORGANIZER_EMAIL } from "./users";
 
 test("a guest registers without an account and manages their ticket", async ({ page }) => {
   const email = `guest-${Date.now()}@example.com`;
@@ -41,9 +43,25 @@ test("a guest registers without an account and manages their ticket", async ({ p
 
 test("find my tickets never reveals whether an email has tickets", async ({ page }) => {
   await page.goto("/tickets/find");
-  await page.getByLabel("Email").fill("nobody-here@example.com");
+  const email = `nobody-${Date.now()}@example.com`;
+  await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email my tickets" }).click();
   await expect(
-    page.getByText("If nobody-here@example.com has upcoming tickets, we've emailed links to them.")
+    page.getByText(`If ${email} has upcoming tickets, we've emailed links to them.`)
   ).toBeVisible();
+});
+
+test("anyone can start an event; the draft survives signing in", async ({ page }) => {
+  const title = `Draft Before Sign In ${Date.now()}`;
+  await page.goto("/create-event");
+  await page.getByPlaceholder("Event Name").fill(title);
+
+  // Publishing asks for sign-in instead of losing the work
+  await page.getByRole("button", { name: "Create Event" }).click();
+  await expect(page.getByText("Your draft is saved in this browser.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await signIn(page, ORGANIZER_EMAIL);
+  await page.goto("/create-event");
+  await expect(page.getByPlaceholder("Event Name")).toHaveValue(title);
 });

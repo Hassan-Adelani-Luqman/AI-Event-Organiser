@@ -10,7 +10,7 @@ test("a signed-in user can open their tickets", async ({ page }) => {
 
   await page.goto("/my-tickets");
   await expect(page.getByRole("heading", { name: "My Tickets" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /create event/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open user menu" })).toBeVisible();
 });
 
 test("onboarding is optional and never blocks a page", async ({ browser }) => {

@@ -3,7 +3,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 
 /**
  * Sign in as a test user, then confirm the session survives a page load
- * (the header shows "Create Event"). Clerk can redirect (a "handshake")
+ * (the header shows Clerk's user menu). Clerk can redirect (a "handshake")
  * around sign-in, which sometimes interrupts it, so retry.
  */
 export async function signIn(page: Page, emailAddress: string) {
@@ -13,7 +13,7 @@ export async function signIn(page: Page, emailAddress: string) {
       await clerk.signIn({ page, emailAddress });
       await page.goto("/");
       await expect(
-        page.getByRole("link", { name: /create event/i })
+        page.getByRole("button", { name: "Open user menu" })
       ).toBeVisible({ timeout: 10_000 });
       return;
     } catch (error) {
