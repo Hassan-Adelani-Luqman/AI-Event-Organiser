@@ -287,3 +287,15 @@ describe("online events", () => {
     expect(await t.run((ctx) => ctx.db.query("onlineLinks").collect())).toEqual([]);
   });
 });
+
+test("getEventBySlug includes the organizer's picture", async () => {
+  const t = convexTest(schema, modules);
+  const asOrganizer = t.withIdentity({ ...organizer, pictureUrl: "https://img.example.com/olu.png" });
+  await asOrganizer.mutation(api.users.store, {});
+  const eventId = await asOrganizer.mutation(api.events.createEvent, makeEventInput(Date.now()));
+  const slug = (await t.run((ctx) => ctx.db.get(eventId)))!.slug;
+
+  const event = await t.query(api.events.getEventBySlug, { slug });
+  expect(event?.organizerImageUrl).toBe("https://img.example.com/olu.png");
+  expect(await t.query(api.events.getEventBySlug, { slug: "nope" })).toBeNull();
+});
