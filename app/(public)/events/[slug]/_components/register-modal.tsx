@@ -9,7 +9,8 @@ import { Loader2, Ticket, CheckCircle } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
-import { useUser } from "@clerk/nextjs";
+import { useClerk, useUser } from "@clerk/nextjs";
+import { rememberGuestTicket } from "@/lib/guest-tickets";
 import type { Doc } from "@/convex/_generated/dataModel";
 
 import {
@@ -36,17 +37,22 @@ export default function RegisterModal({
   onClose,
 }: RegisterModalProps) {
   const router = useRouter();
-  const { user } = useUser();
+  const { user, isSignedIn } = useUser();
+  const clerk = useClerk();
+  // Without an account, register as a guest: the ticket arrives by email
+  const isGuest = !isSignedIn;
   const [name, setName] = useState(user?.fullName || "");
   const [email, setEmail] = useState(
     user?.primaryEmailAddress?.emailAddress || ""
   );
   const [phone, setPhone] = useState("");
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [guestTicketToken, setGuestTicketToken] = useState<string | null>(null);
 
-  const { mutate: registerForEvent, isPending: isLoading } = useMutationState(
-    api.registrations.registerForEvent
-  );
+  const register = useMutationState(api.registrations.registerForEvent);
+  const registerGuest = useMutationState(api.registrations.registerAsGuest);
+  const isLoading = register.isPending || registerGuest.isPending;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -56,13 +62,21 @@ export default function RegisterModal({
       return;
     }
 
+    const details = {
+      eventId: event._id,
+      attendeeName: name,
+      attendeeEmail: email,
+      attendeePhone: phone.trim() || undefined,
+      marketingOptIn,
+    };
     try {
-      await registerForEvent({
-        eventId: event._id,
-        attendeeName: name,
-        attendeeEmail: email,
-        attendeePhone: phone.trim() || undefined,
-      });
+      if (isGuest) {
+        const { ticketToken } = await registerGuest.mutate(details);
+        rememberGuestTicket(event._id, ticketToken);
+        setGuestTicketToken(ticketToken);
+      } else {
+        await register.mutate(details);
+      }
 
       setIsSuccess(true);
       toast.success("Registration successful! 🎉");
@@ -72,7 +86,7 @@ export default function RegisterModal({
   };
 
   const handleViewTicket = () => {
-    router.push("/my-tickets");
+    router.push(guestTicketToken ? `/tickets/${guestTicketToken}` : "/my-tickets");
     onClose();
   };
 
@@ -88,8 +102,8 @@ export default function RegisterModal({
             <div>
               <h2 className="text-2xl font-bold mb-2">You&apos;re All Set!</h2>
               <p className="text-muted-foreground">
-                Your registration is confirmed. Check your Tickets for event
-                details and your QR code ticket.
+                We&apos;ve emailed your ticket to {email.trim()}. Show its QR
+                code at the door.
               </p>
             </div>
             <Separator />
@@ -178,9 +192,31 @@ export default function RegisterModal({
           </div>
 
           {/* Terms */}
+          {/* Transactional email only, unless they opt in */}
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={marketingOptIn}
+              onChange={(e) => setMarketingOptIn(e.target.checked)}
+            />
+            Email me about other events from this organizer
+          </label>
           <p className="text-xs text-muted-foreground">
-            By registering, you agree to receive event updates and reminders via
-            email.
+            We&apos;ll email your ticket and reminders for this event.
+            {isGuest && (
+              <>
+                {" "}
+                No account needed.{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => clerk.openSignIn()}
+                >
+                  Sign in instead
+                </button>
+              </>
+            )}
           </p>
 
           {/* Actions */}

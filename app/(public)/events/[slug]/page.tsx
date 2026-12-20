@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
-import { useClerk, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import RegisterModal from "./_components/register-modal";
 import { PhotoCredit } from "@/components/photo-credit";
+import { useGuestTicket } from "@/lib/guest-tickets";
 
 // Utility function to darken a color
 function darkenColor(color: string, amount: number) {
@@ -45,7 +46,6 @@ export default function EventDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { user, isLoaded: isClerkLoaded } = useUser();
-  const clerk = useClerk();
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   // Read the clock once per visit (rendering must stay pure)
   const [now] = useState(Date.now);
@@ -58,6 +58,7 @@ export default function EventDetailPage() {
   const isLoading = event === undefined;
 
   // Check if user is already registered
+  const guestTicketToken = useGuestTicket(event?._id);
   const registration = useQuery(
     api.registrations.checkRegistration,
     event?._id ? { eventId: event._id } : "skip"
@@ -98,14 +99,8 @@ export default function EventDetailPage() {
     );
   };
 
-  const handleRegister = () => {
-    if (!user) {
-      // Sign in without leaving the event page, then register
-      clerk.openSignIn({ fallbackRedirectUrl: window.location.href });
-      return;
-    }
-    setShowRegisterModal(true);
-  };
+  // Anyone can register: signed-out visitors register as guests
+  const handleRegister = () => setShowRegisterModal(true);
 
   if (isLoading) {
     return (
@@ -125,6 +120,8 @@ export default function EventDetailPage() {
   const isOrganizer =
     currentUser != null && currentUser._id === event.organizerId;
   const isRegistered = registration?.status === "confirmed";
+  // A ticket this browser got by registering as a guest
+  const isGuestRegistered = !user && guestTicketToken !== null;
   const hasCancelled = registration?.status === "cancelled";
 
   return (
@@ -380,7 +377,7 @@ export default function EventDetailPage() {
                   >
                     Manage Event
                   </Button>
-                ) : isRegistered ? (
+                ) : isRegistered || isGuestRegistered ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-green-600 bg-green-50 p-3 rounded-lg">
                       <CheckCircle className="w-5 h-5" />
@@ -390,7 +387,13 @@ export default function EventDetailPage() {
                     </div>
                     <Button
                       className="w-full gap-2"
-                      onClick={() => router.push("/my-tickets")}
+                      onClick={() =>
+                        router.push(
+                          isRegistered
+                            ? "/my-tickets"
+                            : `/tickets/${guestTicketToken}`
+                        )
+                      }
                     >
                       <Ticket className="w-4 h-4" />
                       View Ticket
