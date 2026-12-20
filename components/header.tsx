@@ -7,6 +7,7 @@ import { BarLoader } from "react-spinners";
 import { useStoreUser } from "@/hooks/use-store-user";
 import { useHydrated } from "@/hooks/use-hydrated";
 import SearchLocationBar from "./search-location-bar";
+import { ThemeToggle } from "./theme-toggle";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 
@@ -21,12 +22,21 @@ export default function Header() {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           {/* Logo */}
           <Link href="/" className="flex items-center">
+            {/* White lettering for dark mode, dark lettering for light */}
             <Image
               src="/spott.webp"
               alt="Spott"
               width={400}
               height={180}
-              className="h-11 w-auto"
+              className="hidden h-11 w-auto dark:block"
+              priority
+            />
+            <Image
+              src="/spott-dark-text.webp"
+              alt="Spott"
+              width={400}
+              height={180}
+              className="h-11 w-auto dark:hidden"
               priority
             />
             {/* <span className="text-purple-500 text-2xl font-bold">spott*</span> */}
@@ -42,6 +52,7 @@ export default function Header() {
             <Button variant="ghost" size="sm" asChild className={"mr-2"}>
               <Link href="/explore">Explore</Link>
             </Button>
+            <ThemeToggle />
 
             {/* Anyone can start an event; publishing asks them to sign in */}
             <Button size="sm" asChild className="flex gap-2 mr-4">

@@ -171,7 +171,7 @@ export default function EventCard({
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-2 text-red-500 hover:text-red-600 hover:bg-red-50"
+                className="gap-2 text-red-500 hover:text-red-600 hover:bg-red-500/10"
                 aria-label={
                   action === "event" ? "Delete event" : "Cancel registration"
                 }

@@ -352,7 +352,8 @@ export default function EventForm({
 
   return (
     <div
-      className="min-h-screen transition-colors duration-300 px-6 py-8 -mt-6 md:-mt-16 lg:-mt-5 lg:rounded-md"
+      // The theme colour is dark, so always use dark-mode text here
+      className="dark text-foreground min-h-screen transition-colors duration-300 px-6 py-8 -mt-6 md:-mt-16 lg:-mt-5 lg:rounded-md"
       style={{ backgroundColor: themeColor }}
     >
       {/* Header */}

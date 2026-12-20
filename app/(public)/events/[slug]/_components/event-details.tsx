@@ -128,7 +128,8 @@ export default function EventDetails({
       style={{
         backgroundColor: event.themeColor || "#1e3a8a",
       }}
-      className="min-h-screen py-8 -mt-6 md:-mt-16 lg:-mx-5"
+      // The organizer's colour is dark, so always use dark-mode text here
+      className="dark text-foreground min-h-screen py-8 -mt-6 md:-mt-16 lg:-mx-5"
     >
       <div className="max-w-7xl mx-auto px-8">
         {/* Event Title & Info */}

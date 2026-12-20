@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import Header from "@/components/header";
 import "./globals.css";
-import { dark } from "@clerk/themes";
+import { shadcn } from "@clerk/themes";
 import { ThemeProvider } from "@/components/theme-provider";
 import Footer from "@/components/footer";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
   // Makes link-preview image URLs absolute
@@ -24,14 +24,17 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-linear-to-br from-gray-950 via-zinc-900 to-stone-900 text-white" suppressHydrationWarning>
+      <body
+        className="bg-linear-to-br from-white via-zinc-50 to-stone-100 text-foreground dark:from-gray-950 dark:via-zinc-900 dark:to-stone-900"
+        suppressHydrationWarning
+      >
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <ClerkProvider appearance={{ baseTheme: dark }}>
+          <ClerkProvider appearance={{ baseTheme: shadcn }}>
             <ConvexClientProvider>
               <Header />
 
