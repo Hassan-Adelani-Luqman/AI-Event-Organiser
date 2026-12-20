@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/purity */
 "use client";
 
 import { useProtectedQuery } from "@/hooks/use-protected-query";
@@ -46,6 +45,8 @@ export default function MyTicketsPage() {
   const { mutate: cancelRegistration } = useMutationState(
     api.registrations.cancelRegistration
   );
+  // Read the clock once per visit (rendering must stay pure)
+  const [now] = useState(Date.now);
   const [ticketToCancel, setTicketToCancel] =
     useState<Id<"registrations"> | null>(null);
 
@@ -67,14 +68,18 @@ export default function MyTicketsPage() {
     );
   }
 
-  const now = Date.now();
 
   const ticketsWithEvents = (registrations ?? []).filter(hasEvent);
+  // A ticket stays usable until its event ends, so late arrivals can
+  // still open the QR code.
   const upcomingTickets = ticketsWithEvents.filter(
-    (reg) => reg.event.startDate >= now && reg.status === "confirmed"
+    (reg) => reg.event.endDate >= now && reg.status === "confirmed"
+  );
+  const cancelledTickets = ticketsWithEvents.filter(
+    (reg) => reg.event.endDate >= now && reg.status === "cancelled"
   );
   const pastTickets = ticketsWithEvents.filter(
-    (reg) => reg.event.startDate < now || reg.status === "cancelled"
+    (reg) => reg.event.endDate < now
   );
 
   return (
@@ -106,6 +111,30 @@ export default function MyTicketsPage() {
           </div>
         )}
 
+        {/* Cancelled Tickets */}
+        {cancelledTickets.length > 0 && (
+          <div className="mb-12">
+            <h2 className="text-2xl font-bold mb-4">Cancelled</h2>
+            <p className="text-muted-foreground mb-4">
+              You can register again from the event page if there are still
+              places.
+            </p>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {cancelledTickets.map((registration) => (
+                <EventCard
+                  key={registration._id}
+                  event={registration.event}
+                  onClick={() =>
+                    router.push(`/events/${registration.event.slug}`)
+                  }
+                  className="opacity-60"
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Past Tickets */}
         {pastTickets.length > 0 && (
           <div>
@@ -125,7 +154,9 @@ export default function MyTicketsPage() {
         )}
 
         {/* Empty State */}
-        {!upcomingTickets.length && !pastTickets.length && (
+        {!upcomingTickets.length &&
+          !cancelledTickets.length &&
+          !pastTickets.length && (
           <Card className="p-12 text-center">
             <div className="max-w-md mx-auto space-y-4">
               <div className="text-6xl mb-4">🎟️</div>
