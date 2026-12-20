@@ -53,6 +53,15 @@ export default function SearchLocationBar() {
     setShowSearchResults(value.length >= 2);
   };
 
+  // Enter shows every match on the search page
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const value = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    if (value.length < 2) return;
+    setShowSearchResults(false);
+    router.push(`/search?q=${encodeURIComponent(value)}`);
+  };
+
   const handleEventClick = (slug: string) => {
     setShowSearchResults(false);
     setSearchQuery("");
@@ -82,9 +91,12 @@ export default function SearchLocationBar() {
     <div className="flex items-center">
       {/* Search Bar */}
       <div className="relative flex w-full" ref={searchRef}>
-        <div className="flex-1">
+        <form className="flex-1" role="search" onSubmit={handleSearchSubmit}>
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
+            name="q"
+            type="search"
+            aria-label="Search events"
             placeholder="Search events..."
             onChange={handleSearchInput}
             onFocus={() => {
@@ -92,11 +104,11 @@ export default function SearchLocationBar() {
             }}
             className="pl-10 w-full h-9 rounded-none rounded-l-md"
           />
-        </div>
+        </form>
 
         {/* Search Results */}
         {showSearchResults && (
-          <div className="absolute top-full mt-2 w-96 bg-background border rounded-lg shadow-lg z-50 max-h-[400px] overflow-y-auto">
+          <div className="absolute top-full mt-2 w-[min(24rem,calc(100vw-1.5rem))] bg-background border rounded-lg shadow-lg z-50 max-h-[400px] overflow-y-auto">
             {searchLoading ? (
               <div className="p-4 flex items-center justify-center">
                 <Loader2 className="w-5 h-5 animate-spin text-purple-500" />
