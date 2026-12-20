@@ -102,3 +102,14 @@ test("city pages list events in that city", async ({ page }) => {
   await page.goto("/explore/gurugram-haryana");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
+
+test("the create form explains what's missing", async ({ browser }) => {
+  const organizer = await signedInPage(browser, ORGANIZER_EMAIL);
+  await organizer.goto("/create-event");
+  await organizer.getByLabel("Paid").check();
+  await organizer.getByRole("button", { name: "Create Event" }).click();
+
+  await expect(organizer.getByText("Title must be at least 5 characters")).toBeVisible();
+  await expect(organizer.getByText("Enter a ticket price for a paid event")).toBeVisible();
+  await expect(organizer).toHaveURL(/\/create-event$/);
+});

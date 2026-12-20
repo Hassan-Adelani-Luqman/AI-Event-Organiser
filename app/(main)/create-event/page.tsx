@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { format } from "date-fns";
+import { format, startOfToday } from "date-fns";
 import { AlertTriangle, CalendarIcon, Loader2, Sparkles } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
@@ -56,16 +56,44 @@ const eventSchema = z.object({
   startTime: z.string().regex(timeRegex, "Start time must be HH:MM"),
   endTime: z.string().regex(timeRegex, "End time must be HH:MM"),
   locationType: z.enum(["physical", "online"]).default("physical"),
-  venue: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  venue: z
+    .string()
+    .url("Must be a valid URL")
+    .startsWith("https://", "Use an https:// link")
+    .optional()
+    .or(z.literal("")),
   address: z.string().optional(),
   citySlug: z.string().min(1, "City is required"),
   district: z.string().optional(),
-  capacity: z.number().min(1, "Capacity must be at least 1"),
+  capacity: z
+    .number({ error: "Enter a capacity" })
+    .int("Use a whole number")
+    .min(1, "Capacity must be at least 1"),
   ticketType: z.enum(["free", "paid"]).default("free"),
-  ticketPrice: z.number().optional(),
+  ticketPrice: z
+    .number()
+    .int("Use a whole number of RWF")
+    .min(1, "The price must be at least 1 RWF")
+    .optional(),
   coverImage: z.string().optional(),
   themeColor: z.string().default("#1e3a8a"),
-});
+}).refine(
+  (data) => data.ticketType !== "paid" || data.ticketPrice !== undefined,
+  {
+    path: ["ticketPrice"],
+    message: "Enter a ticket price for a paid event",
+    // Check this even while other fields (like the title) are invalid,
+    // so every problem shows at once
+    when: ({ issues }) =>
+      !issues.some((issue) =>
+        ["ticketType", "ticketPrice"].includes(String(issue.path?.[0]))
+      ),
+  }
+);
+
+// Empty number inputs become undefined rather than NaN
+const toOptionalNumber = (value: string) =>
+  value === "" ? undefined : Number(value);
 
 type EventFormValues = z.output<typeof eventSchema>;
 
@@ -287,6 +315,7 @@ export default function CreateEventPage() {
                       mode="single"
                       selected={startDate}
                       onSelect={(date) => date && setValue("startDate", date)}
+                      disabled={(date) => date < startOfToday()}
                     />
                   </PopoverContent>
                 </Popover>
@@ -322,7 +351,7 @@ export default function CreateEventPage() {
                       mode="single"
                       selected={endDate}
                       onSelect={(date) => date && setValue("endDate", date)}
-                      disabled={(date) => date < (startDate || new Date())}
+                      disabled={(date) => date < (startDate ?? startOfToday())}
                     />
                   </PopoverContent>
                 </Popover>
@@ -476,8 +505,13 @@ export default function CreateEventPage() {
                 step={1}
                 inputMode="numeric"
                 placeholder="Ticket price (RWF)"
-                {...register("ticketPrice", { valueAsNumber: true })}
+                {...register("ticketPrice", { setValueAs: toOptionalNumber })}
               />
+            )}
+            {ticketType === "paid" && errors.ticketPrice && (
+              <p className="text-sm text-red-400">
+                {errors.ticketPrice.message}
+              </p>
             )}
           </div>
 
