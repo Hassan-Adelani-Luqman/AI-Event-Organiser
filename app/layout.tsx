@@ -1,4 +1,5 @@
 import type * as React from "react";
+import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import Header from "@/components/header";
 import "./globals.css";
@@ -8,9 +9,12 @@ import Footer from "@/components/footer";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
 import { Toaster } from "sonner";
 
-export const metadata = {
+export const metadata: Metadata = {
+  // Makes link-preview image URLs absolute
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "Spott - Delightful Events Start Here",
-  description: "Discover and create amazing events",
+  description: "Discover and create events across Rwanda",
+  openGraph: { siteName: "Spott", type: "website" },
 };
 
 export default function RootLayout({
