@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Loader2,
   CheckCircle,
+  MessageCircle,
 } from "lucide-react";
 import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
@@ -75,6 +76,16 @@ export default function EventDetailPage() {
       navigator.clipboard.writeText(url);
       toast.success("Link copied to clipboard!");
     }
+  };
+
+  const handleWhatsAppShare = () => {
+    if (!event) return;
+    const text = `${event.title}\n${window.location.href}`;
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   const handleRegister = () => {
@@ -342,6 +353,14 @@ export default function EventDetailPage() {
                 >
                   <Share2 className="w-4 h-4" />
                   Share Event
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full gap-2"
+                  onClick={handleWhatsAppShare}
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  Share on WhatsApp
                 </Button>
               </CardContent>
             </Card>
