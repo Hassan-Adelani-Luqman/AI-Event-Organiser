@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { Loader2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
@@ -23,7 +23,6 @@ export default function SearchPage() {
 }
 
 function SearchResults() {
-  const router = useRouter();
   const query = useSearchParams().get("q")?.trim() ?? "";
   const results = useQuery(
     api.search.searchEvents,
@@ -54,7 +53,7 @@ function SearchResults() {
               <EventCard
                 key={event._id}
                 event={event}
-                onClick={() => router.push(`/events/${event.slug}`)}
+                href={`/events/${event.slug}`}
               />
             ))}
           </div>

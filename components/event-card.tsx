@@ -4,6 +4,7 @@ import { formatEventDate, formatLocation } from "@/lib/format";
 import { Calendar, MapPin, Users, Trash2, X, QrCode, Eye } from "lucide-react";
 import type * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,10 @@ import type { Doc, Id } from "@/convex/_generated/dataModel";
 
 type EventCardProps = {
   event: Doc<"events">;
-  onClick?: (e?: React.MouseEvent) => void;
+  /** Where the card links to (use this for plain navigation). */
+  href?: string;
+  /** For cards that do something other than navigate (open a ticket). */
+  onClick?: (e?: React.MouseEvent | React.KeyboardEvent) => void;
   onDelete?: (eventId: Id<"events">) => void;
   variant?: "grid" | "list" | "compact";
   action?: "event" | "ticket" | null;
@@ -21,18 +25,45 @@ type EventCardProps = {
 
 export default function EventCard({
   event,
+  href,
   onClick,
   onDelete,
   variant = "grid", // "grid" or "list"
   action = null, // "event" | "ticket" | null
   className = "",
 }: EventCardProps) {
+  const interactive = Boolean(href || onClick);
+  // A clickable card must also work from the keyboard
+  const buttonProps = onClick
+    ? {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": event.title,
+        onClick,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.target !== e.currentTarget) return; // a button inside the card
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onClick(e);
+          }
+        },
+      }
+    : {};
+  const wrap = (card: React.ReactElement) =>
+    href ? (
+      <Link href={href} className="block rounded-xl">
+        {card}
+      </Link>
+    ) : (
+      card
+    );
+
   // List variant (compact horizontal layout)
   if (variant === "list") {
-    return (
+    return wrap(
       <Card
         className={`py-0 group cursor-pointer hover:shadow-lg transition-all hover:border-purple-500/50 ${className}`}
-        onClick={onClick}
+        {...buttonProps}
       >
         <CardContent className="p-3 flex gap-3">
           {/* Event Image */}
@@ -60,13 +91,15 @@ export default function EventCard({
               {event.title}
             </h3>
             <p className="text-xs text-muted-foreground mb-1">
-              {formatEventDate(event.startDate, "EEE, dd MMM, HH:mm", event.timezone)}
+              {formatEventDate(
+                event.startDate,
+                "EEE, dd MMM, HH:mm",
+                event.timezone
+              )}
             </p>
             <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
               <MapPin className="w-3 h-3" />
-              <span className="line-clamp-1">
-                {formatLocation(event)}
-              </span>
+              <span className="line-clamp-1">{formatLocation(event)}</span>
             </div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Users className="w-3 h-3" />
@@ -79,10 +112,10 @@ export default function EventCard({
   }
 
   // Grid variant (default - original design)
-  return (
+  return wrap(
     <Card
-      className={`overflow-hidden group pt-0 ${onClick ? "cursor-pointer hover:shadow-lg transition-all hover:border-purple-500/50" : ""} ${className}`}
-      onClick={onClick}
+      className={`overflow-hidden group pt-0 ${interactive ? "cursor-pointer hover:shadow-lg transition-all hover:border-purple-500/50" : ""} ${className}`}
+      {...buttonProps}
     >
       <div className="relative h-48 overflow-hidden">
         {event.coverImage ? (
@@ -125,13 +158,13 @@ export default function EventCard({
         <div className="space-y-2 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4" />
-            <span>{formatEventDate(event.startDate, "PPP", event.timezone)}</span>
+            <span>
+              {formatEventDate(event.startDate, "PPP", event.timezone)}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4" />
-            <span className="line-clamp-1">
-              {formatLocation(event)}
-            </span>
+            <span className="line-clamp-1">{formatLocation(event)}</span>
           </div>
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4" />

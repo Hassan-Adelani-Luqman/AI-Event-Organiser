@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { notFound } from "next/navigation";
 import { Loader2, MapPin } from "lucide-react";
 import { api } from "@/convex/_generated/api";
@@ -12,7 +12,6 @@ import EventCard from "@/components/event-card";
 
 export default function DynamicExplorePage() {
   const params = useParams();
-  const router = useRouter();
   const slug = params.slug as string;
 
   // Check if it's a valid category
@@ -36,10 +35,6 @@ export default function DynamicExplorePage() {
   const loadingLocation = locationEvents === undefined;
   const events = isCategory ? categoryEvents : locationEvents;
   const isLoading = isCategory ? loadingCategory : loadingLocation;
-
-  const handleEventClick = (eventSlug: string) => {
-    router.push(`/events/${eventSlug}`);
-  };
 
   if (isLoading) {
     return (
@@ -79,7 +74,7 @@ export default function DynamicExplorePage() {
               <EventCard
                 key={event._id}
                 event={event}
-                onClick={() => handleEventClick(event.slug)}
+                href={`/events/${event.slug}`}
               />
             ))}
           </div>
@@ -127,7 +122,7 @@ export default function DynamicExplorePage() {
             <EventCard
               key={event._id}
               event={event}
-              onClick={() => handleEventClick(event.slug)}
+              href={`/events/${event.slug}`}
             />
           ))}
         </div>

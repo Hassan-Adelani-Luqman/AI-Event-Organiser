@@ -4,6 +4,7 @@ import { usePreloadedQuery, useQuery, type Preloaded } from "convex/react";
 import { formatEventDate, formatLocation, formatPrice } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type * as React from "react";
 import Image from "next/image";
 import {
   Calendar,
@@ -125,9 +126,14 @@ export default function EventDetails({
 
   return (
     <div
-      style={{
-        backgroundColor: event.themeColor || "#1e3a8a",
-      }}
+      style={
+        {
+          backgroundColor: event.themeColor || "#1e3a8a",
+          // Secondary text light enough to read on any theme colour (inline,
+          // since the .dark rule would override a class)
+          "--muted-foreground": "oklch(0.9 0 0)",
+        } as React.CSSProperties
+      }
       // The organizer's colour is dark, so always use dark-mode text here
       className="dark text-foreground min-h-screen py-8 -mt-6 md:-mt-16 lg:-mx-5"
     >

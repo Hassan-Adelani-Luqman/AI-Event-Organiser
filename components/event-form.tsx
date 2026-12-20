@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -354,7 +355,13 @@ export default function EventForm({
     <div
       // The theme colour is dark, so always use dark-mode text here
       className="dark text-foreground min-h-screen transition-colors duration-300 px-6 py-8 -mt-6 md:-mt-16 lg:-mt-5 lg:rounded-md"
-      style={{ backgroundColor: themeColor }}
+      style={
+        {
+          backgroundColor: themeColor,
+          // Readable secondary text on any theme colour
+          "--muted-foreground": "oklch(0.9 0 0)",
+        } as React.CSSProperties
+      }
     >
       {/* Header */}
       <div className="max-w-6xl mx-auto flex flex-col gap-5 md:flex-row justify-between mb-10">
@@ -405,6 +412,8 @@ export default function EventForm({
                     borderColor: themeColor === color ? "white" : "transparent",
                   }}
                   onClick={() => setValue("themeColor", color)}
+                  aria-label={`Theme colour ${color}`}
+                  aria-pressed={themeColor === color}
                 />
               ))}
             </div>

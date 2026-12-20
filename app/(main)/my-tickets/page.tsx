@@ -131,9 +131,7 @@ export default function MyTicketsPage() {
                 <EventCard
                   key={registration._id}
                   event={registration.event}
-                  onClick={() =>
-                    router.push(`/events/${registration.event.slug}`)
-                  }
+                  href={`/events/${registration.event.slug}`}
                   className="opacity-60"
                 />
               ))}

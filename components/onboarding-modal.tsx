@@ -116,7 +116,9 @@ export default function OnboardingModal({
                 {CATEGORIES.map((category) => (
                   <button
                     key={category.id}
+                    type="button"
                     onClick={() => toggleInterest(category.id)}
+                    aria-pressed={selectedInterests.includes(category.id)}
                     className={`p-4 rounded-lg border-2 transition-all hover:scale-105 ${
                       selectedInterests.includes(category.id)
                         ? "border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20"

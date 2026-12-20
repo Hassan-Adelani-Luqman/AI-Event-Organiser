@@ -9,6 +9,7 @@ import { getCity } from "@/convex/lib/locations";
 import { REGION } from "@/convex/lib/region";
 import { formatEventDate, formatLocation } from "@/lib/format";
 import Image from "next/image";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,22 +55,16 @@ export default function ExploreView({
   // Fetch events
   const featuredEvents = usePreloadedQuery(preloadedFeatured);
 
-  const localEvents = useQuery(api.explore.getEventsByCity,
-    { citySlug: localCitySlug, limit: 4 });
+  const localEvents = useQuery(api.explore.getEventsByCity, {
+    citySlug: localCitySlug,
+    limit: 4,
+  });
   const loadingLocal = localEvents === undefined;
 
   const popularEvents = usePreloadedQuery(preloadedPopular);
   const categoryCounts = usePreloadedQuery(preloadedCategoryCounts);
   // Signed-in users who picked interests; empty for everyone else
   const forYouEvents = useQuery(api.explore.getForYou, { limit: 4 });
-
-  const handleEventClick = (slug: string) => {
-    router.push(`/events/${slug}`);
-  };
-
-  const handleCategoryClick = (categoryId: string) => {
-    router.push(`/explore/${categoryId}`);
-  };
 
   const handleViewLocalEvents = () => {
     router.push(`/explore/${localCitySlug}`);
@@ -106,9 +101,9 @@ export default function ExploreView({
             <CarouselContent>
               {featuredEvents.map((event, index) => (
                 <CarouselItem key={event._id}>
-                  <div
-                    className="relative h-[400px] rounded-xl overflow-hidden cursor-pointer"
-                    onClick={() => handleEventClick(event.slug)}
+                  <Link
+                    className="relative block h-[400px] rounded-xl overflow-hidden"
+                    href={`/events/${event.slug}`}
                   >
                     {event.coverImage ? (
                       <Image
@@ -139,7 +134,11 @@ export default function ExploreView({
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4" />
                           <span className="text-sm">
-                            {formatEventDate(event.startDate, "PPP", event.timezone)}
+                            {formatEventDate(
+                              event.startDate,
+                              "PPP",
+                              event.timezone
+                            )}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -156,7 +155,7 @@ export default function ExploreView({
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 </CarouselItem>
               ))}
             </CarouselContent>
@@ -181,7 +180,7 @@ export default function ExploreView({
                 key={event._id}
                 event={event}
                 variant="compact"
-                onClick={() => handleEventClick(event.slug)}
+                href={`/events/${event.slug}`}
               />
             ))}
           </div>
@@ -213,7 +212,7 @@ export default function ExploreView({
                 key={event._id}
                 event={event}
                 variant="compact"
-                onClick={() => handleEventClick(event.slug)}
+                href={`/events/${event.slug}`}
               />
             ))}
           </div>
@@ -226,23 +225,25 @@ export default function ExploreView({
 
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
           {categoriesWithCounts.map((category) => (
-            <Card
+            <Link
               key={category.id}
-              className="py-2 group cursor-pointer hover:shadow-lg transition-all hover:border-purple-500/50"
-              onClick={() => handleCategoryClick(category.id)}
+              href={`/explore/${category.id}`}
+              className="block rounded-xl"
             >
-              <CardContent className="px-3 sm:p-6 flex items-center gap-3">
-                <div className="text-3xl sm:text-4xl">{category.icon}</div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold mb-1 group-hover:text-purple-400 transition-colors">
-                    {category.label}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {category.count} Event{category.count !== 1 ? "s" : ""}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+              <Card className="py-2 group h-full hover:shadow-lg transition-all hover:border-purple-500/50">
+                <CardContent className="px-3 sm:p-6 flex items-center gap-3">
+                  <div className="text-3xl sm:text-4xl">{category.icon}</div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold mb-1 group-hover:text-purple-400 transition-colors">
+                      {category.label}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {category.count} Event{category.count !== 1 ? "s" : ""}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
       </div>
@@ -261,7 +262,7 @@ export default function ExploreView({
                 key={event._id}
                 event={event}
                 variant="list"
-                onClick={() => handleEventClick(event.slug)}
+                href={`/events/${event.slug}`}
               />
             ))}
           </div>

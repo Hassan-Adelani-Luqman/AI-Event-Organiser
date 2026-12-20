@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import EventCard from "@/components/event-card";
@@ -23,9 +22,12 @@ export default function LandingEvents() {
   return (
     <div className="grid gap-6 md:grid-cols-3">
       {events.map((event) => (
-        <Link key={event._id} href={`/events/${event.slug}`} className="block rounded-xl">
-          <EventCard event={event} className="h-full" />
-        </Link>
+        <EventCard
+          key={event._id}
+          event={event}
+          href={`/events/${event.slug}`}
+          className="h-full"
+        />
       ))}
     </div>
   );
