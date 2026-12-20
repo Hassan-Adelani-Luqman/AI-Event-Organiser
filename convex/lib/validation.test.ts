@@ -60,6 +60,22 @@ describe("validateEventInput", () => {
     expect(check({ onlineUrl: "https://meet.example.com" }).onlineUrl).toBeUndefined();
   });
 
+  test("keeps an Unsplash photo credit only alongside a photo", () => {
+    const credit = { name: "Ada Photographer", url: "https://unsplash.com/@ada?utm_source=spott" };
+    const withPhoto = check({
+      coverImage: "https://images.unsplash.com/photo-1",
+      coverImageCredit: credit,
+    });
+    expect(withPhoto.coverImageCredit).toEqual(credit);
+    expect(check({ coverImageCredit: credit }).coverImageCredit).toBeUndefined();
+    expect(() =>
+      check({
+        coverImage: "https://images.unsplash.com/photo-1",
+        coverImageCredit: { name: "x", url: "https://evil.example.com" },
+      })
+    ).toThrow(/photo credit/);
+  });
+
   test("drops the price of a free event", () => {
     expect(check({ ticketType: "free", ticketPrice: 500 }).ticketPrice).toBeUndefined();
   });

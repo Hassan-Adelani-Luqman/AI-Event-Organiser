@@ -70,6 +70,10 @@ export default defineSchema({
 
     // Customization
     coverImage: v.optional(v.string()),
+    // Photographer credit for an Unsplash cover photo
+    coverImageCredit: v.optional(
+      v.object({ name: v.string(), url: v.string() })
+    ),
     themeColor: v.optional(v.string()),
 
     // Timestamps

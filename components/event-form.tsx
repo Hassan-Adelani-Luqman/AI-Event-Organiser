@@ -8,7 +8,8 @@ import * as z from "zod";
 import { format, startOfToday } from "date-fns";
 import { AlertTriangle, CalendarIcon, Loader2 } from "lucide-react";
 import type { FunctionArgs } from "convex/server";
-import type { api } from "@/convex/_generated/api";
+import { api } from "@/convex/_generated/api";
+import { useAction } from "convex/react";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/select";
 
 import UnsplashImagePicker from "@/components/unsplash-image-picker";
+import { PhotoCredit } from "@/components/photo-credit";
 import { CitySelect, DistrictSelect } from "@/components/city-select";
 import { getCity } from "@/convex/lib/locations";
 import { REGION } from "@/convex/lib/region";
@@ -81,6 +83,7 @@ const eventSchema = z.object({
     .min(1, "The price must be at least 1 RWF")
     .optional(),
   coverImage: z.string().optional(),
+  coverImageCredit: z.object({ name: z.string(), url: z.string() }).optional(),
   themeColor: z.string().default("#1e3a8a"),
 }).refine(
   (data) => data.locationType === "online" || !!data.citySlug,
@@ -159,6 +162,7 @@ export function eventToFormValues(event: Doc<"events">): Partial<EventFormInput>
     ticketType: event.ticketType,
     ticketPrice: event.ticketPrice,
     coverImage: event.coverImage,
+    coverImageCredit: event.coverImageCredit,
     themeColor: event.themeColor ?? "#1e3a8a",
   };
 }
@@ -204,6 +208,8 @@ export default function EventForm({
   const startDate = watch("startDate");
   const endDate = watch("endDate");
   const coverImage = watch("coverImage");
+  const coverImageCredit = watch("coverImageCredit");
+  const trackPhotoDownload = useAction(api.images.trackPhotoDownload);
   const startTime = watch("startTime");
   const endTime = watch("endTime");
 
@@ -275,6 +281,7 @@ export default function EventForm({
         ticketType: data.ticketType,
         ticketPrice: data.ticketPrice || undefined,
         coverImage: data.coverImage || undefined,
+        coverImageCredit: data.coverImage ? data.coverImageCredit : undefined,
         themeColor: data.themeColor,
       });
 
@@ -332,6 +339,7 @@ export default function EventForm({
               </span>
             )}
           </div>
+          <PhotoCredit credit={coverImage ? coverImageCredit : undefined} />
 
           <div className="space-y-2">
             <Label className="text-sm">Theme Color</Label>
@@ -658,9 +666,17 @@ export default function EventForm({
         <UnsplashImagePicker
           isOpen={showImagePicker}
           onClose={() => setShowImagePicker(false)}
-          onSelect={(url) => {
-            setValue("coverImage", url);
+          onSelect={(photo) => {
+            setValue("coverImage", photo.url);
+            setValue("coverImageCredit", {
+              name: photo.photographer,
+              url: photo.photographerUrl,
+            });
             setShowImagePicker(false);
+            // Unsplash's terms ask apps to report each photo they use
+            void trackPhotoDownload({
+              downloadLocation: photo.downloadLocation,
+            }).catch(() => {});
           }}
         />
       )}

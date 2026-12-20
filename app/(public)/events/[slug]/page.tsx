@@ -29,6 +29,7 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import RegisterModal from "./_components/register-modal";
+import { PhotoCredit } from "@/components/photo-credit";
 
 // Utility function to darken a color
 function darkenColor(color: string, amount: number) {
@@ -143,7 +144,13 @@ export default function EventDetailPage() {
           <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5" />
-              <span>{formatEventDate(event.startDate, "EEEE, MMMM dd, yyyy", event.timezone)}</span>
+              <span>
+                {formatEventDate(
+                  event.startDate,
+                  "EEEE, MMMM dd, yyyy",
+                  event.timezone
+                )}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <Clock className="w-5 h-5" />
@@ -166,15 +173,21 @@ export default function EventDetailPage() {
 
         {/* Hero Image */}
         {event.coverImage && (
-          <div className="relative h-[400px] rounded-2xl overflow-hidden mb-6">
-            <Image
-              src={event.coverImage}
-              alt={event.title}
-              fill
-              className="object-cover"
-              priority
+          <figure className="mb-6">
+            <div className="relative h-[400px] rounded-2xl overflow-hidden">
+              <Image
+                src={event.coverImage}
+                alt={event.title}
+                fill
+                className="object-cover"
+                priority
+              />
+            </div>
+            <PhotoCredit
+              credit={event.coverImageCredit}
+              className="mt-2 text-right text-xs text-white/70"
             />
-          </div>
+          </figure>
         )}
 
         <div className="grid lg:grid-cols-[1fr_380px] gap-8">
@@ -213,9 +226,7 @@ export default function EventDetailPage() {
                 </h2>
 
                 <div className="space-y-3">
-                  <p className="font-medium">
-                    {formatLocation(event)}
-                  </p>
+                  <p className="font-medium">{formatLocation(event)}</p>
                   {event.locationType === "online" &&
                     (onlineUrl ? (
                       <Button asChild className="gap-2">
@@ -332,7 +343,11 @@ export default function EventDetailPage() {
                       <span className="text-sm">Date</span>
                     </div>
                     <p className="font-semibold text-sm">
-                      {formatEventDate(event.startDate, "MMM dd", event.timezone)}
+                      {formatEventDate(
+                        event.startDate,
+                        "MMM dd",
+                        event.timezone
+                      )}
                     </p>
                   </div>
 
@@ -342,7 +357,11 @@ export default function EventDetailPage() {
                       <span className="text-sm">Time</span>
                     </div>
                     <p className="font-semibold text-sm">
-                      {formatEventDate(event.startDate, "h:mm a", event.timezone)}
+                      {formatEventDate(
+                        event.startDate,
+                        "h:mm a",
+                        event.timezone
+                      )}
                     </p>
                   </div>
                 </div>

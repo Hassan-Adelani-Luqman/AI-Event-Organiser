@@ -222,3 +222,18 @@ test("online events share their link only with registered attendees", async ({
     link
   );
 });
+
+test("the cover photo picker credits the photographer", async ({ browser }) => {
+  const organizer = await signedInPage(browser, ORGANIZER_EMAIL);
+  await organizer.goto("/create-event");
+  await organizer.getByText("Click to add cover image").click();
+
+  const dialog = organizer.getByRole("dialog", { name: "Choose Cover Image" });
+  const firstPhoto = dialog.getByRole("figure").first();
+  await expect(firstPhoto).toBeVisible({ timeout: 20_000 });
+  const photographer = (await firstPhoto.locator("figcaption").textContent())!.trim();
+  await firstPhoto.getByRole("button").click();
+
+  await expect(dialog).toBeHidden();
+  await expect(organizer.getByText(`Photo by ${photographer} on Unsplash`)).toBeVisible();
+});

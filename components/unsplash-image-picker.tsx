@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type * as React from "react";
 import Image from "next/image";
-import { Search, Loader2 } from "lucide-react";
+import { useAction, useConvexAuth } from "convex/react";
+import { Loader2, Search } from "lucide-react";
+import { api } from "@/convex/_generated/api";
+import type { CoverPhoto } from "@/convex/images";
+import { getErrorMessage } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -13,49 +17,63 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-type UnsplashImage = {
-  id: string;
-  description: string | null;
-  urls: { small: string; regular: string };
-};
-
 type UnsplashImagePickerProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSelect: (url: string) => void;
+  onSelect: (photo: CoverPhoto) => void;
 };
 
+const INITIAL_QUERY = "event";
+
+/** Search Unsplash (through our server) and pick a cover photo. */
 export default function UnsplashImagePicker({
   isOpen,
   onClose,
   onSelect,
 }: UnsplashImagePickerProps) {
-  const [query, setQuery] = useState("event");
-  const [images, setImages] = useState<UnsplashImage[]>([]);
-  const [loading, setLoading] = useState(false);
+  const searchPhotos = useAction(api.images.searchPhotos);
+  const { isAuthenticated } = useConvexAuth();
+  const [query, setQuery] = useState(INITIAL_QUERY);
+  const [photos, setPhotos] = useState<CoverPhoto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const searchImages = async (searchQuery: string) => {
+  const runSearch = async (text: string) => {
     setLoading(true);
+    setError(null);
     try {
-      const response = await fetch(
-        `https://api.unsplash.com/search/photos?query=${searchQuery}&per_page=12&client_id=${process.env.NEXT_PUBLIC_UNSPLASH_ACCESS_KEY}`
-      );
-      const data = await response.json();
-      setImages(data.results || []);
-    } catch (error) {
-      console.error("Error fetching images:", error);
+      setPhotos(await searchPhotos({ query: text }));
+    } catch (err) {
+      setError(getErrorMessage(err, "Photo search failed"));
     } finally {
       setLoading(false);
     }
   };
 
+  // Show some photos straight away rather than an empty dialog, once
+  // Convex has the sign-in token (right after a page load it may not yet)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    searchPhotos({ query: INITIAL_QUERY })
+      .then((results) => !cancelled && setPhotos(results))
+      .catch(
+        (err) =>
+          !cancelled && setError(getErrorMessage(err, "Photo search failed"))
+      )
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [searchPhotos, isAuthenticated]);
+
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    searchImages(query);
+    void runSearch(query);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>Choose Cover Image</DialogTitle>
@@ -66,9 +84,10 @@ export default function UnsplashImagePicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search for images..."
+            aria-label="Search photos"
             className="flex-1"
           />
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" disabled={loading} aria-label="Search">
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
@@ -78,33 +97,38 @@ export default function UnsplashImagePicker({
         </form>
 
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
-          {loading ? (
+          {error ? (
+            <p className="py-12 text-center text-sm text-red-400">{error}</p>
+          ) : loading && photos.length === 0 ? (
             <div className="flex items-center justify-center h-64">
               <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
             </div>
+          ) : photos.length === 0 ? (
+            <p className="py-12 text-center text-muted-foreground">
+              No photos found. Try another search.
+            </p>
           ) : (
-            <div className="grid grid-cols-3 gap-4 py-4">
-              {images.map((image) => (
-                <button
-                  key={image.id}
-                  onClick={() => onSelect(image.urls.regular)}
-                  className="relative aspect-video overflow-hidden rounded-lg border-2 border-transparent hover:border-purple-500 transition-all"
-                >
-                  <Image
-                    src={image.urls.small}
-                    alt={image.description || "Unsplash image"}
-                    className="w-full h-full object-cover"
-                    width={400}
-                    height={300}
-                  />
-                </button>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 py-4">
+              {photos.map((photo) => (
+                <figure key={photo.id} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => onSelect(photo)}
+                    className="relative block aspect-video w-full overflow-hidden rounded-lg border-2 border-transparent hover:border-purple-500 transition-all"
+                  >
+                    <Image
+                      src={photo.thumbUrl}
+                      alt={photo.description || `Photo by ${photo.photographer}`}
+                      className="w-full h-full object-cover"
+                      width={400}
+                      height={225}
+                    />
+                  </button>
+                  <figcaption className="truncate text-xs text-muted-foreground">
+                    {photo.photographer}
+                  </figcaption>
+                </figure>
               ))}
-            </div>
-          )}
-
-          {!loading && images.length === 0 && (
-            <div className="text-center text-muted-foreground py-12">
-              Search for images to get started
             </div>
           )}
         </div>
@@ -112,7 +136,7 @@ export default function UnsplashImagePicker({
         <p className="text-xs text-muted-foreground">
           Photos from{" "}
           <a
-            href="https://unsplash.com"
+            href="https://unsplash.com/?utm_source=spott&utm_medium=referral"
             target="_blank"
             rel="noopener noreferrer"
             className="underline"

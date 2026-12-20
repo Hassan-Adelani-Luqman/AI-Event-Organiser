@@ -40,6 +40,7 @@ export const eventInputFields = {
   ticketType: v.union(v.literal("free"), v.literal("paid")),
   ticketPrice: v.optional(v.number()),
   coverImage: v.optional(v.string()),
+  coverImageCredit: v.optional(v.object({ name: v.string(), url: v.string() })),
   themeColor: v.optional(v.string()),
 };
 
@@ -175,6 +176,22 @@ export function validateEventInput(
   const coverImage = optionalText(input.coverImage, 2000, "Cover image");
   if (coverImage && !isHttpsUrl(coverImage)) fail("Invalid cover image");
 
+  // A credit only makes sense with a photo, and must link to Unsplash
+  let coverImageCredit = coverImage ? input.coverImageCredit : undefined;
+  if (coverImageCredit) {
+    const name = coverImageCredit.name.trim().slice(0, 100);
+    const url = coverImageCredit.url.trim();
+    let isUnsplash = false;
+    try {
+      const { protocol, hostname } = new URL(url);
+      isUnsplash = protocol === "https:" && hostname === "unsplash.com";
+    } catch {
+      isUnsplash = false;
+    }
+    if (!name || !isUnsplash) fail("Invalid photo credit");
+    coverImageCredit = { name, url };
+  }
+
   const themeColor = input.themeColor?.trim() || undefined;
   if (themeColor && !/^#[0-9a-f]{6}$/i.test(themeColor)) {
     fail("Theme colour must be a hex colour like #1e3a8a");
@@ -193,6 +210,7 @@ export function validateEventInput(
     onlineUrl: isOnline ? onlineUrl : undefined,
     ticketPrice,
     coverImage,
+    coverImageCredit,
     themeColor,
   };
 }

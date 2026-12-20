@@ -12,6 +12,7 @@ import type * as ai from "../ai.js";
 import type * as dashboard from "../dashboard.js";
 import type * as events from "../events.js";
 import type * as explore from "../explore.js";
+import type * as images from "../images.js";
 import type * as lib_aiEvent from "../lib/aiEvent.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_constants from "../lib/constants.js";
@@ -37,6 +38,7 @@ declare const fullApi: ApiFromModules<{
   dashboard: typeof dashboard;
   events: typeof events;
   explore: typeof explore;
+  images: typeof images;
   "lib/aiEvent": typeof lib_aiEvent;
   "lib/auth": typeof lib_auth;
   "lib/constants": typeof lib_constants;
