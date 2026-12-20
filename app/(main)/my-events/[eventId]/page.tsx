@@ -35,6 +35,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getCategoryIcon, getCategoryLabel } from "@/lib/data";
 import QRScannerModal from "../_components/qr-scanner-modal";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { downloadCsv, toCsv } from "@/lib/csv";
+import { formatRwandanPhoneLocal } from "@/convex/lib/phone";
 import { AttendeeCard } from "../_components/attendee-card";
 
 export default function EventDashboardPage() {
@@ -79,41 +81,32 @@ export default function EventDashboardPage() {
   };
 
   const handleExportCSV = () => {
-    if (!registrations || registrations.length === 0) {
+    const confirmed = (registrations ?? []).filter(
+      (reg) => reg.status === "confirmed"
+    );
+    if (!dashboardData || confirmed.length === 0) {
       toast.error("No registrations to export");
       return;
     }
+    const { event } = dashboardData;
+    const when = (ts: number) =>
+      formatEventDate(ts, "yyyy-MM-dd HH:mm", event.timezone);
 
-    const csvContent = [
-      [
-        "Name",
-        "Email",
-        "Phone",
-        "Registered At",
-        "Checked In",
-        "Checked In At",
-        "QR Code",
-      ],
-      ...registrations.map((reg) => [
+    const csv = toCsv([
+      ["Name", "Email", "Phone", "Registered at", "Checked in", "Checked in at", "Ticket code"],
+      ...confirmed.map((reg) => [
         reg.attendeeName,
         reg.attendeeEmail,
-        reg.attendeePhone ?? "",
-        new Date(reg.registeredAt).toLocaleString(),
+        reg.attendeePhone ? formatRwandanPhoneLocal(reg.attendeePhone) : "",
+        when(reg.registeredAt),
         reg.checkedIn ? "Yes" : "No",
-        reg.checkedInAt ? new Date(reg.checkedInAt).toLocaleString() : "-",
+        reg.checkedInAt ? when(reg.checkedInAt) : "",
         reg.qrCode,
       ]),
-    ]
-      .map((row) => row.join(","))
-      .join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${dashboardData?.event.title || "event"}_registrations.csv`;
-    a.click();
-    toast.success("CSV exported successfully");
+    ]);
+    const filename = `${event.slug.replace(/-\d+$/, "")}-attendees.csv`;
+    downloadCsv(filename, csv);
+    toast.success("CSV exported");
   };
 
   if (isLoading || loadingRegistrations) {

@@ -17,3 +17,9 @@ export function formatRwandanPhone(phone: string): string {
   const match = /^\+250(\d{3})(\d{3})(\d{3})$/.exec(phone);
   return match ? `+250 ${match[1]} ${match[2]} ${match[3]}` : phone;
 }
+
+/** "+250788123456" → "0788 123 456", the way it's written locally. */
+export function formatRwandanPhoneLocal(phone: string): string {
+  const match = /^\+250(\d{3})(\d{3})(\d{3})$/.exec(phone);
+  return match ? `0${match[1]} ${match[2]} ${match[3]}` : phone;
+}

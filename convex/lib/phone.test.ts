@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { formatRwandanPhone, normalizeRwandanPhone } from "./phone";
+import {
+  formatRwandanPhone,
+  formatRwandanPhoneLocal,
+  normalizeRwandanPhone,
+} from "./phone";
 
 describe("normalizeRwandanPhone", () => {
   test.each([
@@ -23,4 +27,8 @@ describe("normalizeRwandanPhone", () => {
 
 test("formatRwandanPhone groups the digits", () => {
   expect(formatRwandanPhone("+250788123456")).toBe("+250 788 123 456");
+});
+
+test("formatRwandanPhoneLocal writes the local form", () => {
+  expect(formatRwandanPhoneLocal("+250788123456")).toBe("0788 123 456");
 });
