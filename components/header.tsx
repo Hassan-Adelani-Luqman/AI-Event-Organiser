@@ -5,9 +5,7 @@ import { Building, Plus, Ticket } from "lucide-react";
 import { SignedIn, SignedOut, UserButton, useClerk } from "@clerk/nextjs";
 import { BarLoader } from "react-spinners";
 import { useStoreUser } from "@/hooks/use-store-user";
-import { useOnboarding } from "@/hooks/use-onboarding";
 import { useHydrated } from "@/hooks/use-hydrated";
-import OnboardingModal from "./onboarding-modal";
 import SearchLocationBar from "./search-location-bar";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
@@ -16,8 +14,6 @@ export default function Header() {
   const { isLoading } = useStoreUser();
   const clerk = useClerk();
   const hydrated = useHydrated();
-  const { showOnboarding, handleOnboardingComplete, handleOnboardingSkip } =
-    useOnboarding();
 
   return (
     <>
@@ -105,13 +101,6 @@ export default function Header() {
           </div>
         )}
       </nav>
-
-      {/* Onboarding Modal */}
-      <OnboardingModal
-        isOpen={showOnboarding}
-        onClose={handleOnboardingSkip}
-        onComplete={handleOnboardingComplete}
-      />
     </>
   );
 }

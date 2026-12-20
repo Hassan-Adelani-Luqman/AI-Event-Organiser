@@ -5,6 +5,7 @@ import { useState } from "react";
 import { MapPin, Heart, ArrowRight, ArrowLeft } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -74,8 +75,7 @@ export default function OnboardingModal({
       toast.success("Welcome to Spott! 🎉");
       onComplete();
     } catch (error) {
-      toast.error("Failed to complete onboarding");
-      console.error(error);
+      toast.error(getErrorMessage(error, "Couldn't save your preferences"));
     }
   };
 

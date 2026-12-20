@@ -23,6 +23,7 @@ import {
 import { CATEGORIES } from "@/lib/data";
 import Autoplay from "embla-carousel-autoplay";
 import EventCard from "@/components/event-card";
+import OnboardingPrompt from "@/components/onboarding-prompt";
 
 const FEATURED_COUNT = 3;
 
@@ -85,6 +86,8 @@ export default function ExplorePage() {
 
   return (
     <>
+      <OnboardingPrompt />
+
       {/* Hero Title */}
       <div className="pb-12 text-center">
         <h1 className="text-5xl md:text-6xl font-bold mb-4">Discover Events</h1>
