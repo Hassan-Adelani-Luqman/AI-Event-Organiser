@@ -1,0 +1,84 @@
+import { expect, test, type Page } from "@playwright/test";
+import { completeOnboarding, signedInPage } from "./helpers";
+import { ATTENDEE_EMAIL, ORGANIZER_EMAIL } from "./users";
+
+/**
+ * Pick the 15th of next month in the first date picker still unset (a
+ * picker's button reads "Pick date" until a date is chosen).
+ */
+async function pickNextMonth15th(page: Page) {
+  await page.getByRole("button", { name: "Pick date" }).first().click();
+  await page.getByRole("button", { name: /next month/i }).click();
+  await page
+    .getByRole("gridcell")
+    .getByRole("button", { name: /15th/ })
+    .click();
+  await page.keyboard.press("Escape");
+}
+
+test("organizer creates an event, an attendee registers and is checked in", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const title = `E2E Kigali Meetup ${Date.now()}`;
+
+  // The organizer creates an event in Kigali
+  const organizer = await signedInPage(browser, ORGANIZER_EMAIL);
+  await organizer.goto("/create-event");
+  await organizer.getByPlaceholder("Event Name").fill(title);
+  await pickNextMonth15th(organizer);
+  await organizer.locator('input[type="time"]').nth(0).fill("18:00");
+  await pickNextMonth15th(organizer);
+  await organizer.locator('input[type="time"]').nth(1).fill("21:00");
+  await organizer.getByRole("combobox").filter({ hasText: "Select category" }).click();
+  await organizer.getByRole("option", { name: /Technology/ }).click();
+  await organizer.getByRole("combobox", { name: "City", exact: true }).click();
+  await organizer.getByRole("option", { name: "Kigali" }).click();
+  await organizer
+    .getByPlaceholder("Tell people about your event...")
+    .fill("An evening of talks from people building products in Kigali.");
+  await organizer.getByRole("button", { name: "Create Event" }).click();
+
+  await expect(organizer).toHaveURL(/\/my-events$/);
+  await organizer.getByText(title).click();
+  await expect(organizer).toHaveURL(/\/my-events\/[a-z0-9]+$/);
+  await expect(
+    organizer.getByRole("heading", { level: 1, name: title })
+  ).toBeVisible();
+  const dashboardUrl = organizer.url();
+  await organizer.getByRole("button", { name: "View" }).click();
+  await expect(organizer).toHaveURL(/\/events\//);
+  const eventUrl = organizer.url();
+  // Times are shown in Kigali time
+  await expect(organizer.getByText("6:00 PM - 9:00 PM")).toBeVisible();
+
+  // An attendee finds it and registers
+  const attendee = await signedInPage(browser, ATTENDEE_EMAIL);
+  await completeOnboarding(attendee);
+  await attendee.goto(eventUrl);
+  await attendee.getByRole("button", { name: "Register for Event" }).click();
+  await attendee.getByLabel(/Phone/).fill("0788 123 456");
+  await attendee.getByRole("button", { name: "Register", exact: true }).click();
+  await expect(attendee.getByText("You're All Set!")).toBeVisible();
+  await attendee.getByRole("button", { name: "Close" }).first().click();
+  await expect(attendee.getByText("You're registered!")).toBeVisible();
+  await attendee.getByRole("button", { name: "View Ticket" }).click();
+  await expect(attendee).toHaveURL(/\/my-tickets$/);
+  await expect(attendee.getByText(title)).toBeVisible();
+
+  // The organizer checks them in from the dashboard
+  await organizer.goto(dashboardUrl);
+  await expect(organizer.getByText("+250 788 123 456")).toBeVisible();
+  await organizer.getByRole("button", { name: "Check In" }).click();
+  await expect(organizer.getByText("Attendee checked in successfully")).toBeVisible();
+  await expect(organizer.getByRole("tab", { name: "Checked In (1)" })).toBeVisible();
+});
+
+test("city pages list events in that city", async ({ page }) => {
+  await page.goto("/explore/musanze");
+  await expect(page.getByRole("heading", { name: "Events in Musanze" })).toBeVisible();
+  await expect(page.getByText("Northern Province, Rwanda")).toBeVisible();
+
+  await page.goto("/explore/gurugram-haryana");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
