@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -29,15 +30,16 @@ type CitySelectProps = {
 export function CitySelect({
   value,
   onChange,
-  placeholder = "Select city",
+  placeholder,
   id,
   className,
   "aria-label": ariaLabel,
 }: CitySelectProps) {
+  const t = useTranslations("CitySelect");
   return (
     <Select value={value ?? ""} onValueChange={onChange}>
       <SelectTrigger id={id} className={className} aria-label={ariaLabel}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder ?? t("placeholder")} />
       </SelectTrigger>
       <SelectContent>
         {PROVINCES.map((province) => (
@@ -76,6 +78,7 @@ export function DistrictSelect({
   id,
   className,
 }: DistrictSelectProps) {
+  const t = useTranslations("CitySelect");
   const city = citySlug ? getCity(citySlug) : undefined;
   if (!city || city.districts.length < 2) return null;
 
@@ -84,11 +87,13 @@ export function DistrictSelect({
       value={value ?? NO_DISTRICT}
       onValueChange={(next) => onChange(next === NO_DISTRICT ? undefined : next)}
     >
-      <SelectTrigger id={id} className={className} aria-label="Area">
+      <SelectTrigger id={id} className={className} aria-label={t("area")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NO_DISTRICT}>Any area of {city.name}</SelectItem>
+        <SelectItem value={NO_DISTRICT}>
+          {t("anyArea", { city: city.name })}
+        </SelectItem>
         {city.districts.map((slug) => (
           <SelectItem key={slug} value={slug}>
             {getDistrict(slug)?.name ?? slug}

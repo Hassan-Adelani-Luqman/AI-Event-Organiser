@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery } from "convex/react";
 import { useState, useEffect, useRef } from "react";
 import type * as React from "react";
@@ -15,6 +16,7 @@ import { CitySelect } from "@/components/city-select";
 
 export default function SearchLocationBar() {
   const router = useRouter();
+  const t = useTranslations("Search");
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearchResults, setShowSearchResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -96,8 +98,8 @@ export default function SearchLocationBar() {
           <Input
             name="q"
             type="search"
-            aria-label="Search events"
-            placeholder="Search events..."
+            aria-label={t("label")}
+            placeholder={t("placeholder")}
             onChange={handleSearchInput}
             onFocus={() => {
               if (searchQuery.length >= 2) setShowSearchResults(true);
@@ -115,8 +117,8 @@ export default function SearchLocationBar() {
               </div>
             ) : searchResults && searchResults.length > 0 ? (
               <div className="py-2">
-                <p className="px-4 py-2 text-xs font-semibold text-muted-foreground">
-                  SEARCH RESULTS
+                <p className="px-4 py-2 text-xs font-semibold uppercase text-muted-foreground">
+                  {t("results")}
                 </p>
                 {searchResults.map((event) => (
                   <button
@@ -145,7 +147,7 @@ export default function SearchLocationBar() {
                       </div>
                       {event.ticketType === "free" && (
                         <Badge variant="secondary" className="text-xs">
-                          Free
+                          {t("free")}
                         </Badge>
                       )}
                     </div>
@@ -161,8 +163,8 @@ export default function SearchLocationBar() {
       <CitySelect
         value={selectedCity}
         onChange={handleCitySelect}
-        placeholder="City"
-        aria-label="Browse events in a city"
+        placeholder={t("cityPlaceholder")}
+        aria-label={t("cityLabel")}
         className="w-36 h-9 border-l-0 rounded-none rounded-r-md"
       />
     </div>

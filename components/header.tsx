@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Building, Plus, Ticket } from "lucide-react";
 import { SignedIn, SignedOut, UserButton, useClerk } from "@clerk/nextjs";
@@ -15,6 +16,7 @@ export default function Header() {
   const { isLoading } = useStoreUser();
   const clerk = useClerk();
   const hydrated = useHydrated();
+  const t = useTranslations("Header");
 
   return (
     <>
@@ -25,7 +27,7 @@ export default function Header() {
             {/* White lettering for dark mode, dark lettering for light */}
             <Image
               src="/spott.webp"
-              alt="Spott"
+              alt={t("logoAlt")}
               width={400}
               height={180}
               className="hidden h-11 w-auto dark:block"
@@ -33,7 +35,7 @@ export default function Header() {
             />
             <Image
               src="/spott-dark-text.webp"
-              alt="Spott"
+              alt={t("logoAlt")}
               width={400}
               height={180}
               className="h-11 w-auto dark:hidden"
@@ -50,7 +52,7 @@ export default function Header() {
           {/* Right Side Actions */}
           <div className="flex items-center">
             <Button variant="ghost" size="sm" asChild className={"mr-2"}>
-              <Link href="/explore">Explore</Link>
+              <Link href="/explore">{t("explore")}</Link>
             </Button>
             <ThemeToggle />
 
@@ -58,7 +60,7 @@ export default function Header() {
             <Button size="sm" asChild className="flex gap-2 mr-4">
               <Link href="/create-event">
                 <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline">Create Event</span>
+                <span className="hidden sm:inline">{t("createEvent")}</span>
               </Link>
             </Button>
 
@@ -78,12 +80,12 @@ export default function Header() {
                   >
                     <UserButton.MenuItems>
                       <UserButton.Link
-                        label="My Tickets"
+                        label={t("myTickets")}
                         labelIcon={<Ticket size={16} />}
                         href="/my-tickets"
                       />
                       <UserButton.Link
-                        label="My Events"
+                        label={t("myEvents")}
                         labelIcon={<Building size={16} />}
                         href="/my-events"
                       />
@@ -94,7 +96,7 @@ export default function Header() {
 
                 <SignedOut>
                   <Button size="sm" onClick={() => clerk.openSignIn()}>
-                    Sign In
+                    {t("signIn")}
                   </Button>
                 </SignedOut>
               </>

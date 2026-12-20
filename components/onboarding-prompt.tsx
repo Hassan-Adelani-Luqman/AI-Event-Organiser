@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "convex/react";
 import { Sparkles, X } from "lucide-react";
@@ -21,6 +22,7 @@ function subscribe(onChange: () => void) {
  */
 export default function OnboardingPrompt() {
   const currentUser = useQuery(api.users.getCurrentUser);
+  const t = useTranslations("OnboardingPrompt");
   const [isOpen, setIsOpen] = useState(false);
   const [dismissedNow, setDismissedNow] = useState(false);
   const dismissedBefore = useSyncExternalStore(
@@ -43,19 +45,17 @@ export default function OnboardingPrompt() {
         <div className="mb-8 flex items-center gap-4 rounded-xl border border-purple-500/30 bg-purple-500/10 p-4">
           <Sparkles className="h-6 w-6 shrink-0 text-purple-400" />
           <div className="flex-1">
-            <p className="font-medium">Personalise Spott</p>
-            <p className="text-sm text-muted-foreground">
-              Pick your interests and city to see events near you.
-            </p>
+            <p className="font-medium">{t("title")}</p>
+            <p className="text-sm text-muted-foreground">{t("body")}</p>
           </div>
           <Button size="sm" onClick={() => setIsOpen(true)}>
-            Set up
+            {t("setUp")}
           </Button>
           <Button
             size="icon"
             variant="ghost"
             onClick={dismiss}
-            aria-label="Dismiss"
+            aria-label={t("dismiss")}
           >
             <X className="h-4 w-4" />
           </Button>

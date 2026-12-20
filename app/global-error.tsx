@@ -1,7 +1,7 @@
 "use client"; // Error boundaries must be Client Components
 
 // Replaces the root layout when it fails, so it can't rely on global
-// styles; keep it plain.
+// styles or the message catalog; keep it plain (and in English).
 export default function GlobalError({
   error,
   retry,

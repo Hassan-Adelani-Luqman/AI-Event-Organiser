@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
@@ -32,6 +33,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
 }: ConfirmDialogProps) {
+  const t = useTranslations("ConfirmDialog");
   const [isPending, setIsPending] = useState(false);
 
   const confirm = async () => {
@@ -52,7 +54,7 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Keep it</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>{t("keep")}</AlertDialogCancel>
           <Button variant="destructive" onClick={confirm} disabled={isPending}>
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             {confirmLabel}

@@ -1,0 +1,83 @@
+{
+  "Common": {
+    "loading": "Loading…"
+  },
+  "Header": {
+    "logoAlt": "Spott",
+    "explore": "Explore",
+    "createEvent": "Create Event",
+    "myTickets": "My Tickets",
+    "myEvents": "My Events",
+    "signIn": "Sign In"
+  },
+  "Footer": {
+    "tagline": "Events in Rwanda",
+    "nav": "Footer",
+    "explore": "Explore",
+    "createEvent": "Create an event",
+    "findTickets": "Find my tickets",
+    "privacy": "Privacy",
+    "terms": "Terms"
+  },
+  "ThemeToggle": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "Search": {
+    "label": "Search events",
+    "placeholder": "Search events...",
+    "results": "Search results",
+    "free": "Free",
+    "cityPlaceholder": "City",
+    "cityLabel": "Browse events in a city"
+  },
+  "CitySelect": {
+    "placeholder": "Select city",
+    "area": "Area",
+    "anyArea": "Any area of {city}"
+  },
+  "Errors": {
+    "title": "Something went wrong",
+    "body": "We couldn't load this page. Check your connection and try again.",
+    "retry": "Try again",
+    "home": "Go home",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "This page doesn't exist, or the event may have been removed.",
+    "explore": "Explore events"
+  },
+  "OnboardingPrompt": {
+    "title": "Personalise Spott",
+    "body": "Pick your interests and city to see events near you.",
+    "setUp": "Set up",
+    "dismiss": "Dismiss"
+  },
+  "Onboarding": {
+    "interestsTitle": "What interests you?",
+    "interestsBody": "Select at least 3 categories to personalize your experience",
+    "locationTitle": "Where are you located?",
+    "locationBody": "We'll show you events happening near you",
+    "selected": "{count} selected",
+    "ready": "✓ Ready to continue",
+    "city": "City",
+    "yourLocation": "Your location",
+    "location": "{city}, {province}, Rwanda",
+    "back": "Back",
+    "continue": "Continue",
+    "finish": "Complete Setup",
+    "finishing": "Completing...",
+    "needInterests": "Please select at least 3 interests",
+    "needCity": "Please select your city",
+    "welcome": "Welcome to Spott! 🎉",
+    "saveFailed": "Couldn't save your preferences"
+  },
+  "ConfirmDialog": {
+    "keep": "Keep it"
+  },
+  "PhotoCredit": {
+    "credit": "Photo by <photographer>{name}</photographer> on <unsplash>Unsplash</unsplash>"
+  },
+  "Legal": {
+    "draft": "Draft for legal review. This page describes how Spott works today, but hasn't been reviewed by a lawyer yet and isn't final.",
+    "updated": "Last updated {date}"
+  }
+}

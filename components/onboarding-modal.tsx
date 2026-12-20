@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMutationState } from "@/hooks/use-mutation-state";
 import { useState } from "react";
 import { MapPin, Heart, ArrowRight, ArrowLeft } from "lucide-react";
@@ -32,6 +33,7 @@ export default function OnboardingModal({
   onClose,
   onComplete,
 }: OnboardingModalProps) {
+  const t = useTranslations("Onboarding");
   const [step, setStep] = useState(1);
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [citySlug, setCitySlug] = useState("");
@@ -51,11 +53,11 @@ export default function OnboardingModal({
 
   const handleNext = () => {
     if (step === 1 && selectedInterests.length < 3) {
-      toast.error("Please select at least 3 interests");
+      toast.error(t("needInterests"));
       return;
     }
     if (step === 2 && !city) {
-      toast.error("Please select your city");
+      toast.error(t("needCity"));
       return;
     }
     if (step < 2) {
@@ -72,10 +74,10 @@ export default function OnboardingModal({
         location: { province: city.province, citySlug: city.slug },
         interests: selectedInterests,
       });
-      toast.success("Welcome to Spott! 🎉");
+      toast.success(t("welcome"));
       onComplete();
     } catch (error) {
-      toast.error(getErrorMessage(error, "Couldn't save your preferences"));
+      toast.error(getErrorMessage(error, t("saveFailed")));
     }
   };
 
@@ -92,19 +94,19 @@ export default function OnboardingModal({
             {step === 1 ? (
               <>
                 <Heart className="w-6 h-6 text-purple-500" />
-                What interests you?
+                {t("interestsTitle")}
               </>
             ) : (
               <>
                 <MapPin className="w-6 h-6 text-purple-500" />
-                Where are you located?
+                {t("locationTitle")}
               </>
             )}
           </DialogTitle>
           <DialogDescription>
             {step === 1
-              ? "Select at least 3 categories to personalize your experience"
-              : "We'll show you events happening near you"}
+              ? t("interestsBody")
+              : t("locationBody")}
           </DialogDescription>
         </DialogHeader>
 
@@ -137,11 +139,11 @@ export default function OnboardingModal({
                     selectedInterests.length >= 3 ? "default" : "secondary"
                   }
                 >
-                  {selectedInterests.length} selected
+                  {t("selected", { count: selectedInterests.length })}
                 </Badge>
                 {selectedInterests.length >= 3 && (
                   <span className="text-sm text-green-500">
-                    ✓ Ready to continue
+                    {t("ready")}
                   </span>
                 )}
               </div>
@@ -152,7 +154,7 @@ export default function OnboardingModal({
           {step === 2 && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="city">City</Label>
+                <Label htmlFor="city">{t("city")}</Label>
                 <CitySelect
                   id="city"
                   value={citySlug}
@@ -166,9 +168,12 @@ export default function OnboardingModal({
                   <div className="flex items-start gap-3">
                     <MapPin className="w-5 h-5 text-purple-500 mt-0.5" />
                     <div>
-                      <p className="font-medium">Your location</p>
+                      <p className="font-medium">{t("yourLocation")}</p>
                       <p className="text-sm text-muted-foreground">
-                        {city.name}, {getProvince(city.province)?.name}, Rwanda
+                        {t("location", {
+                          city: city.name,
+                          province: getProvince(city.province)?.name ?? "",
+                        })}
                       </p>
                     </div>
                   </div>
@@ -187,7 +192,7 @@ export default function OnboardingModal({
               className="gap-2"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back
+              {t("back")}
             </Button>
           )}
           <Button
@@ -196,10 +201,10 @@ export default function OnboardingModal({
             className="flex-1 gap-2"
           >
             {isLoading
-              ? "Completing..."
+              ? t("finishing")
               : step === 2
-                ? "Complete Setup"
-                : "Continue"}
+                ? t("finish")
+                : t("continue")}
             <ArrowRight className="w-4 h-4" />
           </Button>
         </div>
