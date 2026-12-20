@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { usePreloadedQuery, useQuery, type Preloaded } from "convex/react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ export default function ExploreView({
   preloadedCategoryCounts,
 }: ExploreViewProps) {
   const router = useRouter();
+  const t = useTranslations("Explore");
   const [autoplay] = useState(() =>
     Autoplay({ delay: 2000, stopOnInteraction: true })
   );
@@ -50,7 +52,7 @@ export default function ExploreView({
   const currentUser = useQuery(api.users.getCurrentUser);
   const localCitySlug =
     currentUser?.location?.citySlug ?? REGION.defaultCitySlug;
-  const localCityName = getCity(localCitySlug)?.name ?? "your area";
+  const localCityName = getCity(localCitySlug)?.name ?? t("yourArea");
 
   // Fetch events
   const featuredEvents = usePreloadedQuery(preloadedFeatured);
@@ -82,10 +84,9 @@ export default function ExploreView({
 
       {/* Hero Title */}
       <div className="pb-12 text-center">
-        <h1 className="text-5xl md:text-6xl font-bold mb-4">Discover Events</h1>
+        <h1 className="text-5xl md:text-6xl font-bold mb-4">{t("title")}</h1>
         <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-          Explore featured events, find what&apos;s happening locally, or browse
-          events across Rwanda
+          {t("intro")}
         </p>
       </div>
 
@@ -150,7 +151,7 @@ export default function ExploreView({
                         <div className="flex items-center gap-2">
                           <Users className="w-4 h-4" />
                           <span className="text-sm">
-                            {event.registrationCount} registered
+                            {t("registered", { count: event.registrationCount })}
                           </span>
                         </div>
                       </div>
@@ -169,9 +170,9 @@ export default function ExploreView({
       {forYouEvents && forYouEvents.length > 0 && (
         <div className="mb-16">
           <div className="mb-6">
-            <h2 className="text-3xl font-bold mb-1">For You</h2>
+            <h2 className="text-3xl font-bold mb-1">{t("forYou")}</h2>
             <p className="text-muted-foreground">
-              Upcoming events in the topics you follow
+              {t("forYouBody")}
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -192,9 +193,9 @@ export default function ExploreView({
         <div className="mb-16">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-3xl font-bold mb-1">Events Near You</h2>
+              <h2 className="text-3xl font-bold mb-1">{t("nearYou")}</h2>
               <p className="text-muted-foreground">
-                Happening in {localCityName}
+                {t("happeningIn", { city: localCityName })}
               </p>
             </div>
             <Button
@@ -202,7 +203,7 @@ export default function ExploreView({
               className="gap-2"
               onClick={handleViewLocalEvents}
             >
-              View All <ArrowRight className="w-4 h-4" />
+              {t("viewAll")} <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
 
@@ -221,7 +222,7 @@ export default function ExploreView({
 
       {/* Browse by Category */}
       <div className="mb-16">
-        <h2 className="text-3xl font-bold mb-6">Browse by Category</h2>
+        <h2 className="text-3xl font-bold mb-6">{t("categories")}</h2>
 
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
           {categoriesWithCounts.map((category) => (
@@ -238,7 +239,7 @@ export default function ExploreView({
                       {category.label}
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      {category.count} Event{category.count !== 1 ? "s" : ""}
+                      {t("categoryCount", { count: category.count })}
                     </p>
                   </div>
                 </CardContent>
@@ -252,8 +253,8 @@ export default function ExploreView({
       {popularEvents && popularEvents.length > 0 && (
         <div className="mb-16">
           <div className="mb-6">
-            <h2 className="text-3xl font-bold mb-1">Popular Across Rwanda</h2>
-            <p className="text-muted-foreground">Trending events nationwide</p>
+            <h2 className="text-3xl font-bold mb-1">{t("popular")}</h2>
+            <p className="text-muted-foreground">{t("popularBody")}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -277,12 +278,12 @@ export default function ExploreView({
           <Card className="p-12 text-center">
             <div className="max-w-md mx-auto space-y-4">
               <div className="text-6xl mb-4">🎉</div>
-              <h2 className="text-2xl font-bold">No events yet</h2>
+              <h2 className="text-2xl font-bold">{t("emptyTitle")}</h2>
               <p className="text-muted-foreground">
-                Be the first to create an event in your area!
+                {t("emptyBody")}
               </p>
               <Button asChild className="gap-2">
-                <a href="/create-event">Create Event</a>
+                <Link href="/create-event">{t("createEvent")}</Link>
               </Button>
             </div>
           </Card>

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { preloadQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
@@ -5,11 +6,10 @@ import ExploreView from "./_components/explore-view";
 
 const FEATURED_COUNT = 3;
 
-export const metadata: Metadata = {
-  title: "Explore events in Rwanda · Spott",
-  description:
-    "Find tech meetups, concerts, workshops and more happening in Kigali and across Rwanda.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Explore");
+  return { title: t("metaTitle"), description: t("metaDescription") };
+}
 
 export default async function ExplorePage() {
   const [preloadedFeatured, preloadedPopular, preloadedCategoryCounts] =

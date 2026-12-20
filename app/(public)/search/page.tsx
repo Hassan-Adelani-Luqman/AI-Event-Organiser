@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -23,6 +24,7 @@ export default function SearchPage() {
 }
 
 function SearchResults() {
+  const t = useTranslations("SearchPage");
   const query = useSearchParams().get("q")?.trim() ?? "";
   const results = useQuery(
     api.search.searchEvents,
@@ -31,22 +33,21 @@ function SearchResults() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 pb-16">
-      <h1 className="mb-2 text-4xl font-bold">Search</h1>
+      <h1 className="mb-2 text-4xl font-bold">{t("title")}</h1>
       {query.length < 2 ? (
         <p className="text-muted-foreground">
-          Type at least two characters in the search box.
+          {t("tooShort")}
         </p>
       ) : results === undefined ? (
         <Spinner />
       ) : results.length === 0 ? (
         <p className="text-muted-foreground">
-          No upcoming events match &ldquo;{query}&rdquo;.
+          {t("none", { query })}
         </p>
       ) : (
         <>
           <p className="mb-6 text-muted-foreground">
-            {results.length} upcoming event{results.length === 1 ? "" : "s"}{" "}
-            matching &ldquo;{query}&rdquo;
+            {t("count", { count: results.length, query })}
           </p>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {results.map((event) => (

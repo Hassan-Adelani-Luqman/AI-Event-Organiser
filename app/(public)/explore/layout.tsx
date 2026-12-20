@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -12,6 +13,7 @@ export default function ExploreLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useTranslations("Explore");
   const isMainExplore = pathname === "/explore";
 
   return (
@@ -26,7 +28,7 @@ export default function ExploreLayout({
               className="gap-2 -ml-2"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Explore
+              {t("back")}
             </Button>
           </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { formatEventDate, formatLocation } from "@/lib/format";
 import { Calendar, MapPin, Users, Trash2, X, QrCode, Eye } from "lucide-react";
 import type * as React from "react";
@@ -32,6 +33,7 @@ export default function EventCard({
   action = null, // "event" | "ticket" | null
   className = "",
 }: EventCardProps) {
+  const t = useTranslations("EventCard");
   const interactive = Boolean(href || onClick);
   // A clickable card must also work from the keyboard
   const buttonProps = onClick
@@ -103,7 +105,7 @@ export default function EventCard({
             </div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Users className="w-3 h-3" />
-              <span>{event.registrationCount} attending</span>
+              <span>{t("attending", { count: event.registrationCount })}</span>
             </div>
           </div>
         </CardContent>
@@ -136,10 +138,10 @@ export default function EventCard({
         )}
         <div className="absolute top-3 right-3">
           {event.cancelledAt ? (
-            <Badge variant="destructive">Cancelled</Badge>
+            <Badge variant="destructive">{t("cancelled")}</Badge>
           ) : (
             <Badge variant="secondary">
-              {event.ticketType === "free" ? "Free" : "Paid"}
+              {event.ticketType === "free" ? t("free") : t("paid")}
             </Badge>
           )}
         </div>
@@ -169,7 +171,10 @@ export default function EventCard({
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4" />
             <span>
-              {event.registrationCount} / {event.capacity} registered
+              {t("registered", {
+                count: event.registrationCount,
+                capacity: event.capacity,
+              })}
             </span>
           </div>
         </div>
@@ -189,12 +194,12 @@ export default function EventCard({
               {action === "event" ? (
                 <>
                   <Eye className="w-4 h-4" />
-                  View
+                  {t("view")}
                 </>
               ) : (
                 <>
                   <QrCode className="w-4 h-4" />
-                  Show Ticket
+                  {t("showTicket")}
                 </>
               )}
             </Button>
@@ -206,7 +211,7 @@ export default function EventCard({
                 size="sm"
                 className="gap-2 text-red-500 hover:text-red-600 hover:bg-red-500/10"
                 aria-label={
-                  action === "event" ? "Delete event" : "Cancel registration"
+                  action === "event" ? t("deleteEvent") : t("cancelRegistration")
                 }
                 onClick={(e) => {
                   e.stopPropagation();

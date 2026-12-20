@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery } from "convex/react";
 import { useParams } from "next/navigation";
 import { notFound } from "next/navigation";
@@ -12,6 +13,7 @@ import EventCard from "@/components/event-card";
 
 export default function DynamicExplorePage() {
   const params = useParams();
+  const t = useTranslations("Explore");
   const slug = params.slug as string;
 
   // Check if it's a valid category
@@ -63,7 +65,7 @@ export default function DynamicExplorePage() {
 
           {events && events.length > 0 && (
             <p className="text-muted-foreground">
-              {events.length} event{events.length !== 1 ? "s" : ""} found
+              {t("found", { count: events.length })}
             </p>
           )}
         </div>
@@ -80,7 +82,7 @@ export default function DynamicExplorePage() {
           </div>
         ) : (
           <p className="text-muted-foreground">
-            No events found in this category.
+            {t("noneInCategory")}
           </p>
         )}
       </>
@@ -95,10 +97,10 @@ export default function DynamicExplorePage() {
           <div className="text-6xl">📍</div>
           <div>
             <h1 className="text-5xl md:text-6xl font-bold">
-              Events in {city?.name}
+              {t("cityTitle", { city: city?.name ?? "" })}
             </h1>
             <p className="text-lg text-muted-foreground mt-2">
-              {province?.name}, Rwanda
+              {t("cityProvince", { province: province?.name ?? "" })}
             </p>
           </div>
         </div>
@@ -110,7 +112,7 @@ export default function DynamicExplorePage() {
           </Badge>
           {events && events.length > 0 && (
             <p className="text-muted-foreground">
-              {events.length} event{events.length !== 1 ? "s" : ""} found
+              {t("found", { count: events.length })}
             </p>
           )}
         </div>
@@ -128,7 +130,7 @@ export default function DynamicExplorePage() {
         </div>
       ) : (
         <p className="text-muted-foreground">
-          No events in {city?.name} yet.
+          {t("noneInCity", { city: city?.name ?? "" })}
         </p>
       )}
     </>

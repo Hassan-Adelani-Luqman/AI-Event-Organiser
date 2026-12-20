@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,54 +13,33 @@ import { Button } from "@/components/ui/button";
 import LandingEvents from "@/components/landing-events";
 
 const FOR_ATTENDEES = [
-  {
-    icon: Search,
-    title: "Find what's on",
-    text: "Browse events in Kigali, Musanze, Rubavu, Huye and across Rwanda, by city or by what you're into.",
-  },
-  {
-    icon: Ticket,
-    title: "Register in seconds",
-    text: "No account needed. Your ticket arrives by email, with a calendar invite and a reminder the day before.",
-  },
-  {
-    icon: QrCode,
-    title: "Show your QR at the door",
-    text: "Open your ticket on your phone, even if you registered as a guest.",
-  },
-];
+  { icon: Search, key: "find" },
+  { icon: Ticket, key: "register" },
+  { icon: QrCode, key: "door" },
+] as const;
 
 const FOR_ORGANIZERS = [
-  {
-    icon: Sparkles,
-    title: "Draft with AI",
-    text: "Describe your idea and get a title, description and suggested capacity to start from.",
-  },
-  {
-    icon: MessageCircle,
-    title: "Share it anywhere",
-    text: "Every event gets a page with a rich preview for WhatsApp, X and LinkedIn.",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Check people in",
-    text: "Scan tickets with your phone at the door, and keep attendees updated if plans change.",
-  },
-];
+  { icon: Sparkles, key: "ai" },
+  { icon: MessageCircle, key: "share" },
+  { icon: CalendarCheck, key: "checkIn" },
+] as const;
 
-function Steps({ title, steps }: { title: string; steps: typeof FOR_ATTENDEES }) {
+type Step = (typeof FOR_ATTENDEES)[number] | (typeof FOR_ORGANIZERS)[number];
+
+function Steps({ title, steps }: { title: string; steps: readonly Step[] }) {
+  const t = useTranslations("Landing.steps");
   return (
     <div>
       <h3 className="mb-6 text-2xl font-bold">{title}</h3>
       <ul className="space-y-6">
-        {steps.map(({ icon: Icon, title: stepTitle, text }) => (
-          <li key={stepTitle} className="flex gap-4">
+        {steps.map(({ icon: Icon, key }) => (
+          <li key={key} className="flex gap-4">
             <div className="h-fit rounded-lg bg-purple-500/15 p-2.5 text-purple-500">
               <Icon className="h-5 w-5" aria-hidden />
             </div>
             <div>
-              <p className="font-semibold">{stepTitle}</p>
-              <p className="text-muted-foreground">{text}</p>
+              <p className="font-semibold">{t(`${key}.title`)}</p>
+              <p className="text-muted-foreground">{t(`${key}.text`)}</p>
             </div>
           </li>
         ))}
@@ -69,6 +49,7 @@ function Steps({ title, steps }: { title: string; steps: typeof FOR_ATTENDEES })
 }
 
 export default function LandingPage() {
+  const t = useTranslations("Landing");
   return (
     <div className="space-y-24 pb-16">
       {/* Hero */}
@@ -80,25 +61,25 @@ export default function LandingPage() {
             </p>
 
             <h1 className="mb-6 text-5xl font-bold leading-[0.95] tracking-tight sm:text-6xl md:text-7xl">
-              Discover &<br />
-              create amazing
+              {t("titleLine1")}
+              <br />
+              {t("titleLine2")}
               <br />
               <span className="bg-linear-to-r from-blue-400 via-purple-400 to-orange-400 bg-clip-text text-transparent">
-                events.
+                {t("titleAccent")}
               </span>
             </h1>
 
             <p className="mb-12 max-w-lg text-lg font-light text-muted-foreground sm:text-xl">
-              Meetups, concerts, workshops and more across Rwanda. Register in
-              seconds, or host your own.
+              {t("intro")}
             </p>
 
             <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
               <Button asChild size="xl" className="rounded-full">
-                <Link href="/explore">Get Started</Link>
+                <Link href="/explore">{t("getStarted")}</Link>
               </Button>
               <Button asChild size="xl" variant="outline" className="rounded-full">
-                <Link href="/create-event">Host an event</Link>
+                <Link href="/create-event">{t("host")}</Link>
               </Button>
             </div>
           </div>
@@ -106,7 +87,7 @@ export default function LandingPage() {
           <div className="relative block">
             <Image
               src="/hero.webp"
-              alt="The Spott app showing an event on a phone"
+              alt={t("heroAlt")}
               width={1013}
               height={1080}
               className="h-auto w-full"
@@ -120,11 +101,11 @@ export default function LandingPage() {
       <section className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-bold">Happening soon</h2>
-            <p className="text-muted-foreground">Popular events coming up</p>
+            <h2 className="text-3xl font-bold">{t("soonTitle")}</h2>
+            <p className="text-muted-foreground">{t("soonBody")}</p>
           </div>
           <Button asChild variant="outline">
-            <Link href="/explore">See all events</Link>
+            <Link href="/explore">{t("seeAll")}</Link>
           </Button>
         </div>
         <LandingEvents />
@@ -132,22 +113,19 @@ export default function LandingPage() {
 
       {/* How it works */}
       <section className="mx-auto max-w-7xl">
-        <h2 className="mb-10 text-3xl font-bold">How Spott works</h2>
+        <h2 className="mb-10 text-3xl font-bold">{t("howTitle")}</h2>
         <div className="grid gap-12 md:grid-cols-2">
-          <Steps title="Going to an event" steps={FOR_ATTENDEES} />
-          <Steps title="Hosting one" steps={FOR_ORGANIZERS} />
+          <Steps title={t("attending")} steps={FOR_ATTENDEES} />
+          <Steps title={t("hosting")} steps={FOR_ORGANIZERS} />
         </div>
       </section>
 
       {/* Call to action */}
       <section className="mx-auto max-w-7xl rounded-2xl bg-linear-to-r from-purple-600 to-pink-600 p-10 text-center text-white">
-        <h2 className="mb-3 text-3xl font-bold">Have something to share?</h2>
-        <p className="mb-6 text-white/85">
-          Create an event in minutes. It&apos;s free, and you can start before
-          making an account.
-        </p>
+        <h2 className="mb-3 text-3xl font-bold">{t("ctaTitle")}</h2>
+        <p className="mb-6 text-white/85">{t("ctaBody")}</p>
         <Button asChild size="xl" variant="secondary" className="rounded-full">
-          <Link href="/create-event">Create an event</Link>
+          <Link href="/create-event">{t("ctaButton")}</Link>
         </Button>
       </section>
     </div>

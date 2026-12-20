@@ -79,5 +79,92 @@
   "Legal": {
     "draft": "Draft for legal review. This page describes how Spott works today, but hasn't been reviewed by a lawyer yet and isn't final.",
     "updated": "Last updated {date}"
+  },
+  "Explore": {
+    "title": "Discover Events",
+    "intro": "Explore featured events, find what's happening locally, or browse events across Rwanda",
+    "registered": "{count} registered",
+    "forYou": "For You",
+    "forYouBody": "Upcoming events in the topics you follow",
+    "nearYou": "Events Near You",
+    "happeningIn": "Happening in {city}",
+    "yourArea": "your area",
+    "viewAll": "View All",
+    "categories": "Browse by Category",
+    "categoryCount": "{count, plural, one {# event} other {# events}}",
+    "popular": "Popular Across Rwanda",
+    "popularBody": "Trending events nationwide",
+    "emptyTitle": "No events yet",
+    "emptyBody": "Be the first to create an event in your area!",
+    "createEvent": "Create Event",
+    "found": "{count, plural, one {# event} other {# events}} found",
+    "noneInCategory": "No events found in this category.",
+    "cityTitle": "Events in {city}",
+    "cityProvince": "{province}, Rwanda",
+    "noneInCity": "No events in {city} yet.",
+    "back": "Back to Explore",
+    "metaTitle": "Explore events in Rwanda · Spott",
+    "metaDescription": "Find tech meetups, concerts, workshops and more happening in Kigali and across Rwanda."
+  },
+  "SearchPage": {
+    "title": "Search",
+    "tooShort": "Type at least two characters in the search box.",
+    "none": "No upcoming events match “{query}”.",
+    "count": "{count, plural, one {# upcoming event} other {# upcoming events}} matching “{query}”"
+  },
+  "EventCard": {
+    "attending": "{count} attending",
+    "cancelled": "Cancelled",
+    "free": "Free",
+    "paid": "Paid",
+    "registered": "{count} / {capacity} registered",
+    "view": "View",
+    "showTicket": "Show Ticket",
+    "deleteEvent": "Delete event",
+    "cancelRegistration": "Cancel registration"
+  },
+  "Landing": {
+    "titleLine1": "Discover &",
+    "titleLine2": "create amazing",
+    "titleAccent": "events.",
+    "intro": "Meetups, concerts, workshops and more across Rwanda. Register in seconds, or host your own.",
+    "getStarted": "Get Started",
+    "host": "Host an event",
+    "heroAlt": "The Spott app showing an event on a phone",
+    "soonTitle": "Happening soon",
+    "soonBody": "Popular events coming up",
+    "seeAll": "See all events",
+    "howTitle": "How Spott works",
+    "attending": "Going to an event",
+    "hosting": "Hosting one",
+    "steps": {
+      "find": {
+        "title": "Find what's on",
+        "text": "Browse events in Kigali, Musanze, Rubavu, Huye and across Rwanda, by city or by what you're into."
+      },
+      "register": {
+        "title": "Register in seconds",
+        "text": "No account needed. Your ticket arrives by email, with a calendar invite and a reminder the day before."
+      },
+      "door": {
+        "title": "Show your QR at the door",
+        "text": "Open your ticket on your phone, even if you registered as a guest."
+      },
+      "ai": {
+        "title": "Draft with AI",
+        "text": "Describe your idea and get a title, description and suggested capacity to start from."
+      },
+      "share": {
+        "title": "Share it anywhere",
+        "text": "Every event gets a page with a rich preview for WhatsApp, X and LinkedIn."
+      },
+      "checkIn": {
+        "title": "Check people in",
+        "text": "Scan tickets with your phone at the door, and keep attendees updated if plans change."
+      }
+    },
+    "ctaTitle": "Have something to share?",
+    "ctaBody": "Create an event in minutes. It's free, and you can start before making an account.",
+    "ctaButton": "Create an event"
   }
 }
