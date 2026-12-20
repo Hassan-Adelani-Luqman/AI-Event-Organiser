@@ -125,6 +125,29 @@ export default defineSchema({
     url: v.string(),
   }).index("by_event", ["eventId"]),
 
+  // Outgoing email (see lib/email.ts). Rows record what was sent, and
+  // failed sends are retried by emailDelivery.deliver.
+  emails: defineTable({
+    kind: v.string(), // e.g. "ticket", "reminder", "event-cancelled"
+    to: v.string(),
+    toName: v.optional(v.string()),
+    subject: v.string(),
+    html: v.string(),
+    text: v.string(),
+    // Attachments, built when sending: a calendar invite and a ticket QR
+    ics: v.optional(v.string()),
+    qrCode: v.optional(v.string()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("sent"),
+      v.literal("logged"), // no email provider configured (development)
+      v.literal("failed")
+    ),
+    attempts: v.number(),
+    lastError: v.optional(v.string()),
+    sentAt: v.optional(v.number()),
+  }).index("by_status", ["status"]),
+
   // Fixed-window counters for rate-limited actions (see lib/rateLimit.ts)
   rateLimits: defineTable({
     key: v.string(),

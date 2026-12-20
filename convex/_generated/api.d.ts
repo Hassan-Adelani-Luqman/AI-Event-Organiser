@@ -10,12 +10,15 @@
 
 import type * as ai from "../ai.js";
 import type * as dashboard from "../dashboard.js";
+import type * as emailDelivery from "../emailDelivery.js";
+import type * as emails from "../emails.js";
 import type * as events from "../events.js";
 import type * as explore from "../explore.js";
 import type * as images from "../images.js";
 import type * as lib_aiEvent from "../lib/aiEvent.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_constants from "../lib/constants.js";
+import type * as lib_email from "../lib/email.js";
 import type * as lib_eventTime from "../lib/eventTime.js";
 import type * as lib_locations from "../lib/locations.js";
 import type * as lib_phone from "../lib/phone.js";
@@ -36,12 +39,15 @@ import type {
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
   dashboard: typeof dashboard;
+  emailDelivery: typeof emailDelivery;
+  emails: typeof emails;
   events: typeof events;
   explore: typeof explore;
   images: typeof images;
   "lib/aiEvent": typeof lib_aiEvent;
   "lib/auth": typeof lib_auth;
   "lib/constants": typeof lib_constants;
+  "lib/email": typeof lib_email;
   "lib/eventTime": typeof lib_eventTime;
   "lib/locations": typeof lib_locations;
   "lib/phone": typeof lib_phone;
