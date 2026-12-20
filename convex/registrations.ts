@@ -1,4 +1,4 @@
-import { getCurrentUser, requireUser } from "./lib/auth";
+import { getCurrentUser, getOrganizedEvent, requireUser } from "./lib/auth";
 import { validateAttendee } from "./lib/validation";
 import { mutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
@@ -183,28 +183,17 @@ export const cancelRegistration = mutation({
   },
 });
 
-// Get registrations for an event (for organizers)
+// Registrations for an event, for its organizer (empty for anyone else)
 export const getEventRegistrations = query({
-  args: { eventId: v.id("events") },
+  args: { eventId: v.string() },
   handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
+    const event = await getOrganizedEvent(ctx, args.eventId);
+    if (!event) return [];
 
-    const event = await ctx.db.get(args.eventId);
-    if (!event) {
-      throw new ConvexError("Event not found");
-    }
-
-    // Check if user is the organizer
-    if (event.organizerId !== user._id) {
-      throw new ConvexError("You are not authorized to view registrations");
-    }
-
-    const registrations = await ctx.db
+    return await ctx.db
       .query("registrations")
-      .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
+      .withIndex("by_event", (q) => q.eq("eventId", event._id))
       .collect();
-
-    return registrations;
   },
 });
 

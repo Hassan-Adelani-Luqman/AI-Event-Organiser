@@ -1,9 +1,10 @@
 "use client";
 
+import { useProtectedQuery } from "@/hooks/use-protected-query";
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
@@ -16,8 +17,9 @@ import EventCard from "@/components/event-card";
 export default function MyEventsPage() {
   const router = useRouter();
 
-  const { data: events, isLoading } = useConvexQuery(api.events.getMyEvents);
-  const { mutate: deleteEvent } = useConvexMutation(api.events.deleteEvent);
+  const events = useProtectedQuery(api.events.getMyEvents);
+  const isLoading = events === undefined;
+  const { mutate: deleteEvent } = useMutationState(api.events.deleteEvent);
 
   const handleDelete = async (eventId: Id<"events">) => {
     const confirmed = window.confirm(

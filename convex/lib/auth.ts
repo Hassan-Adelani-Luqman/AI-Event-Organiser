@@ -29,3 +29,19 @@ export async function requireUser(ctx: QueryCtx): Promise<Doc<"users">> {
   }
   return user;
 }
+
+/**
+ * The event with this id if the signed-in user organizes it, else null
+ * (also for malformed ids), so callers can show "not found" either way.
+ */
+export async function getOrganizedEvent(
+  ctx: QueryCtx,
+  eventId: string
+): Promise<Doc<"events"> | null> {
+  const user = await getCurrentUser(ctx);
+  const id = ctx.db.normalizeId("events", eventId);
+  if (!user || !id) return null;
+
+  const event = await ctx.db.get(id);
+  return event && event.organizerId === user._id ? event : null;
+}

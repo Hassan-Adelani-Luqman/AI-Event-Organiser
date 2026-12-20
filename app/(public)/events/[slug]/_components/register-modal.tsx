@@ -1,11 +1,11 @@
 "use client";
 
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatPrice } from "@/lib/format";
 import { useState } from "react";
 import type * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Ticket, CheckCircle } from "lucide-react";
-import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
@@ -44,7 +44,7 @@ export default function RegisterModal({
   const [phone, setPhone] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const { mutate: registerForEvent, isLoading } = useConvexMutation(
+  const { mutate: registerForEvent, isPending: isLoading } = useMutationState(
     api.registrations.registerForEvent
   );
 

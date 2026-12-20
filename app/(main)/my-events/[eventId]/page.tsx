@@ -1,5 +1,7 @@
 "use client";
 
+import { useProtectedQuery } from "@/hooks/use-protected-query";
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatEventDate, formatLocation, formatPrice } from "@/lib/format";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -20,9 +22,7 @@ import {
   Search,
   Eye,
 } from "lucide-react";
-import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -39,24 +39,27 @@ import { AttendeeCard } from "../_components/attendee-card";
 export default function EventDashboardPage() {
   const params = useParams();
   const router = useRouter();
-  const eventId = params.eventId as Id<"events">;
+  const eventId = params.eventId as string;
 
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showQRScanner, setShowQRScanner] = useState(false);
 
   // Fetch event dashboard data
-  const { data: dashboardData, isLoading } = useConvexQuery(
-    api.dashboard.getEventDashboard,
-    { eventId }
-  );
+  const dashboardData = useProtectedQuery(api.dashboard.getEventDashboard, {
+    eventId,
+  });
+  const isLoading = dashboardData === undefined;
 
   // Fetch registrations
-  const { data: registrations, isLoading: loadingRegistrations } =
-    useConvexQuery(api.registrations.getEventRegistrations, { eventId });
+  const registrations = useProtectedQuery(
+    api.registrations.getEventRegistrations,
+    { eventId }
+  );
+  const loadingRegistrations = registrations === undefined;
 
   // Delete event mutation
-  const { mutate: deleteEvent, isLoading: isDeleting } = useConvexMutation(
+  const { mutate: deleteEvent, isPending: isDeleting } = useMutationState(
     api.events.deleteEvent
   );
 
@@ -65,10 +68,10 @@ export default function EventDashboardPage() {
       "Are you sure you want to delete this event? This action cannot be undone and will permanently delete the event and all associated registrations."
     );
 
-    if (!confirmed) return;
+    if (!confirmed || !dashboardData) return;
 
     try {
-      await deleteEvent({ eventId });
+      await deleteEvent({ eventId: dashboardData.event._id });
       toast.success("Event deleted successfully");
       router.push("/my-events");
     } catch (error) {
@@ -363,7 +366,7 @@ export default function EventDashboardPage() {
       {/* QR Scanner Modal */}
       {showQRScanner && (
         <QRScannerModal
-          eventId={eventId}
+          eventId={event._id}
           isOpen={showQRScanner}
           onClose={() => setShowQRScanner(false)}
         />

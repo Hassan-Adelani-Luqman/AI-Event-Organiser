@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatEventDate } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/convex/_generated/api";
 import { formatRwandanPhone } from "@/convex/lib/phone";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { useConvexMutation } from "@/hooks/use-convex-query";
 import { CheckCircle, Circle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
@@ -15,7 +15,7 @@ export function AttendeeCard({
 }: {
   registration: Doc<"registrations">;
 }) {
-  const { mutate: checkInAttendee, isLoading } = useConvexMutation(
+  const { mutate: checkInAttendee, isPending: isLoading } = useMutationState(
     api.registrations.checkInAttendee
   );
 

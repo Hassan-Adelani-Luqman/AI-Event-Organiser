@@ -1,28 +1,21 @@
-import { requireUser } from "./lib/auth";
+import { getOrganizedEvent } from "./lib/auth";
 import { dayKey } from "./lib/time";
 import { query } from "./_generated/server";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 
 // Get event with detailed stats for dashboard
 export const getEventDashboard = query({
-  args: { eventId: v.id("events") },
+  // A string, not v.id: a mistyped URL should give a 404, not an error
+  args: { eventId: v.string() },
   handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-
-    const event = await ctx.db.get(args.eventId);
-    if (!event) {
-      throw new ConvexError("Event not found");
-    }
-
-    // Check if user is the organizer
-    if (event.organizerId !== user._id) {
-      throw new ConvexError("You are not authorized to view this dashboard");
-    }
+    const event = await getOrganizedEvent(ctx, args.eventId);
+    if (!event) return null;
+    const eventId = event._id;
 
     // Get all registrations
     const registrations = await ctx.db
       .query("registrations")
-      .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
+      .withIndex("by_event", (q) => q.eq("eventId", eventId))
       .collect();
 
     // Calculate stats

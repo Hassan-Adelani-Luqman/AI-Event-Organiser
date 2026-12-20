@@ -1,9 +1,9 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, MapPin, Users, ArrowRight, Loader2 } from "lucide-react";
-import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { getCity } from "@/convex/lib/locations";
 import { REGION } from "@/convex/lib/region";
@@ -33,31 +33,26 @@ export default function ExplorePage() {
   );
 
   // The signed-in user's city, or Kigali for everyone else
-  const { data: currentUser } = useConvexQuery(api.users.getCurrentUser);
+  const currentUser = useQuery(api.users.getCurrentUser);
   const localCitySlug =
     currentUser?.location?.citySlug ?? REGION.defaultCitySlug;
   const localCityName = getCity(localCitySlug)?.name ?? "your area";
 
   // Fetch events
-  const { data: featuredEvents, isLoading: loadingFeatured } = useConvexQuery(
-    api.explore.getFeaturedEvents,
-    { limit: FEATURED_COUNT }
-  );
+  const featuredEvents = useQuery(api.explore.getFeaturedEvents,
+    { limit: FEATURED_COUNT });
+  const loadingFeatured = featuredEvents === undefined;
 
-  const { data: localEvents, isLoading: loadingLocal } = useConvexQuery(
-    api.explore.getEventsByCity,
-    { citySlug: localCitySlug, limit: 4 }
-  );
+  const localEvents = useQuery(api.explore.getEventsByCity,
+    { citySlug: localCitySlug, limit: 4 });
+  const loadingLocal = localEvents === undefined;
 
-  const { data: popularEvents, isLoading: loadingPopular } = useConvexQuery(
-    api.explore.getPopularEvents,
+  const popularEvents = useQuery(api.explore.getPopularEvents,
     // Continue after the featured carousel instead of repeating it
-    { limit: 6, offset: FEATURED_COUNT }
-  );
+    { limit: 6, offset: FEATURED_COUNT });
+  const loadingPopular = popularEvents === undefined;
 
-  const { data: categoryCounts } = useConvexQuery(
-    api.explore.getCategoryCounts
-  );
+  const categoryCounts = useQuery(api.explore.getCategoryCounts);
 
   const handleEventClick = (slug: string) => {
     router.push(`/events/${slug}`);

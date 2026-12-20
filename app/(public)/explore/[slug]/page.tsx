@@ -1,9 +1,9 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { useParams, useRouter } from "next/navigation";
 import { notFound } from "next/navigation";
 import { Loader2, MapPin } from "lucide-react";
-import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { CATEGORIES } from "@/lib/data";
 import { getCity, getProvince } from "@/convex/lib/locations";
@@ -28,14 +28,12 @@ export default function DynamicExplorePage() {
   }
 
   // Fetch events based on type (only one of these queries runs)
-  const { data: categoryEvents, isLoading: loadingCategory } = useConvexQuery(
-    api.explore.getEventsByCategory,
-    isCategory ? { category: slug, limit: 50 } : "skip"
-  );
-  const { data: locationEvents, isLoading: loadingLocation } = useConvexQuery(
-    api.explore.getEventsByCity,
-    city ? { citySlug: city.slug, limit: 50 } : "skip"
-  );
+  const categoryEvents = useQuery(api.explore.getEventsByCategory,
+    isCategory ? { category: slug, limit: 50 } : "skip");
+  const loadingCategory = categoryEvents === undefined;
+  const locationEvents = useQuery(api.explore.getEventsByCity,
+    city ? { citySlug: city.slug, limit: 50 } : "skip");
+  const loadingLocation = locationEvents === undefined;
   const events = isCategory ? categoryEvents : locationEvents;
   const isLoading = isCategory ? loadingCategory : loadingLocation;
 

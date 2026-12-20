@@ -1,8 +1,8 @@
 "use client";
 
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { useState } from "react";
 import { MapPin, Heart, ArrowRight, ArrowLeft } from "lucide-react";
-import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import {
@@ -36,7 +36,7 @@ export default function OnboardingModal({
   const [citySlug, setCitySlug] = useState("");
   const city = citySlug ? getCity(citySlug) : undefined;
 
-  const { mutate: completeOnboarding, isLoading } = useConvexMutation(
+  const { mutate: completeOnboarding, isPending: isLoading } = useMutationState(
     api.users.completeOnboarding
   );
 

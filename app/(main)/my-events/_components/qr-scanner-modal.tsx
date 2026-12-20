@@ -1,9 +1,9 @@
 "use client";
 
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { useState, useEffect } from "react";
 import type { Html5QrcodeScanner } from "html5-qrcode";
 import { QrCode, Loader2 } from "lucide-react";
-import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { toast } from "sonner";
@@ -31,9 +31,7 @@ export default function QRScannerModal({
   const [scannerReady, setScannerReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { mutate: checkInAttendee } = useConvexMutation(
-    api.registrations.checkInAttendee
-  );
+  const { mutate: checkInAttendee } = useMutationState(api.registrations.checkInAttendee);
 
   const handleCheckIn = async (qrCode: string) => {
     try {

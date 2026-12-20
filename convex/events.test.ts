@@ -125,3 +125,26 @@ describe("deleteEvent", () => {
     ).rejects.toThrow(/not authorized/);
   });
 });
+
+describe("event dashboard", () => {
+  test("is null for other users and malformed ids, not an error", async () => {
+    const { asOrganizer, asStranger } = await setup();
+    const eventId = await asOrganizer.mutation(
+      api.events.createEvent,
+      makeEventInput(Date.now())
+    );
+
+    const mine = await asOrganizer.query(api.dashboard.getEventDashboard, { eventId });
+    expect(mine?.event._id).toBe(eventId);
+
+    expect(
+      await asStranger.query(api.dashboard.getEventDashboard, { eventId })
+    ).toBeNull();
+    expect(
+      await asOrganizer.query(api.dashboard.getEventDashboard, { eventId: "not-an-id" })
+    ).toBeNull();
+    expect(
+      await asStranger.query(api.registrations.getEventRegistrations, { eventId })
+    ).toEqual([]);
+  });
+});

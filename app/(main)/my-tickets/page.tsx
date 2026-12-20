@@ -1,11 +1,12 @@
 /* eslint-disable react-hooks/purity */
 "use client";
 
+import { useProtectedQuery } from "@/hooks/use-protected-query";
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatEventDate, formatLocation } from "@/lib/format";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, MapPin, Loader2, Ticket } from "lucide-react";
-import { useConvexQuery, useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
@@ -38,12 +39,12 @@ export default function MyTicketsPage() {
     null
   );
 
-  const { data: registrations, isLoading } = useConvexQuery(
-    api.registrations.getMyRegistrations
-  );
+  const registrations = useProtectedQuery(api.registrations.getMyRegistrations);
+  const isLoading = registrations === undefined;
 
-  const { mutate: cancelRegistration, isLoading: isCancelling } =
-    useConvexMutation(api.registrations.cancelRegistration);
+  const { mutate: cancelRegistration, isPending: isCancelling } = useMutationState(
+    api.registrations.cancelRegistration
+  );
 
   const handleCancelRegistration = async (
     registrationId: Id<"registrations">

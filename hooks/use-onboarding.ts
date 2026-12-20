@@ -1,8 +1,8 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useConvexQuery } from "./use-convex-query";
 import { api } from "@/convex/_generated/api";
 
 // Pages that require onboarding (attendee-centered)
@@ -13,9 +13,8 @@ export function useOnboarding() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const { data: currentUser, isLoading } = useConvexQuery(
-    api.users.getCurrentUser
-  );
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const isLoading = currentUser === undefined;
 
   useEffect(() => {
     if (isLoading || !currentUser) return;

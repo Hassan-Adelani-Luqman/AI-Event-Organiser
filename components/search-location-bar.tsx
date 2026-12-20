@@ -1,10 +1,10 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { useState, useEffect, useRef } from "react";
 import type * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, MapPin, Calendar, Loader2 } from "lucide-react";
-import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { formatEventDate, formatLocation } from "@/lib/format";
 import { getCategoryIcon } from "@/lib/data";
@@ -19,15 +19,14 @@ export default function SearchLocationBar() {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const { data: currentUser } = useConvexQuery(api.users.getCurrentUser);
+  const currentUser = useQuery(api.users.getCurrentUser);
   // The city being browsed; starts at the user's saved city
   const [browseCity, setBrowseCity] = useState<string>();
   const selectedCity = browseCity ?? currentUser?.location?.citySlug;
 
-  const { data: searchResults, isLoading: searchLoading } = useConvexQuery(
-    api.search.searchEvents,
-    searchQuery.trim().length >= 2 ? { query: searchQuery, limit: 5 } : "skip"
-  );
+  const searchResults = useQuery(api.search.searchEvents,
+    searchQuery.trim().length >= 2 ? { query: searchQuery, limit: 5 } : "skip");
+  const searchLoading = searchResults === undefined;
 
   function debounce<Args extends unknown[]>(
     func: (...args: Args) => void,

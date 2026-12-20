@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/purity */
 "use client";
 
+import { useQuery } from "convex/react";
 import { formatEventDate, formatLocation, formatPrice } from "@/lib/format";
 import { useParams, useRouter } from "next/navigation";
 import { notFound } from "next/navigation";
@@ -18,7 +19,6 @@ import {
   CheckCircle,
   MessageCircle,
 } from "lucide-react";
-import { useConvexQuery } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import { useUser } from "@clerk/nextjs";
@@ -48,15 +48,14 @@ export default function EventDetailPage() {
   const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   // Fetch event details
-  const { data: event, isLoading } = useConvexQuery(api.events.getEventBySlug, {
+  const event = useQuery(api.events.getEventBySlug, {
     slug: params.slug as string,
   });
+  const isLoading = event === undefined;
 
   // Check if user is already registered
-  const { data: registration } = useConvexQuery(
-    api.registrations.checkRegistration,
-    event?._id ? { eventId: event._id } : "skip"
-  );
+  const registration = useQuery(api.registrations.checkRegistration,
+    event?._id ? { eventId: event._id } : "skip");
 
   const handleShare = async () => {
     if (!event) return;

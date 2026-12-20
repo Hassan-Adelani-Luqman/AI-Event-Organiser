@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/incompatible-library */
 "use client";
 
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
@@ -8,7 +9,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format } from "date-fns";
 import { AlertTriangle, CalendarIcon, Loader2, Sparkles } from "lucide-react";
-import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
@@ -73,7 +73,7 @@ export default function CreateEventPage() {
   const router = useRouter();
   const [showImagePicker, setShowImagePicker] = useState(false);
 
-  const { mutate: createEvent, isLoading } = useConvexMutation(
+  const { mutate: createEvent, isPending: isLoading } = useMutationState(
     api.events.createEvent
   );
 
