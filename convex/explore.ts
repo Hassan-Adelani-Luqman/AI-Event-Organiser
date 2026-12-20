@@ -127,3 +127,12 @@ export const getForYou = query({
       .slice(0, limit);
   },
 });
+
+// Open events for the sitemap
+export const getSitemapEvents = query({
+  args: {},
+  handler: async (ctx) => {
+    const events = await openEvents(ctx, Date.now()).take(SCAN_LIMIT);
+    return events.map((event) => ({ slug: event.slug, updatedAt: event.updatedAt }));
+  },
+});
