@@ -1,14 +1,15 @@
 "use client";
 
-import { useMutationState } from "@/hooks/use-mutation-state";
-import { useState, useEffect } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type * as React from "react";
 import type { Html5QrcodeScanner } from "html5-qrcode";
-import { QrCode, Loader2 } from "lucide-react";
+import { AlertTriangle, CheckCircle, Loader2, QrCode, XCircle } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { toast } from "sonner";
+import { useMutationState } from "@/hooks/use-mutation-state";
 import { getErrorMessage } from "@/lib/utils";
-
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -23,59 +24,97 @@ type QRScannerModalProps = {
   onClose: () => void;
 };
 
+type CheckInResult = {
+  kind: "success" | "warning" | "error";
+  message: string;
+};
+
+// Ignore the same code seen again within this window: the camera reads a
+// QR many times per second while it's held up.
+const REPEAT_SCAN_MS = 4000;
+
+const RESULT_STYLES = {
+  success: { icon: CheckCircle, className: "border-green-500/40 bg-green-500/10 text-green-400" },
+  warning: { icon: AlertTriangle, className: "border-amber-500/40 bg-amber-500/10 text-amber-400" },
+  error: { icon: XCircle, className: "border-red-500/40 bg-red-500/10 text-red-400" },
+};
+
+/**
+ * Door check-in: scans ticket QR codes continuously, showing each result
+ * inline, with a field for typing a ticket code when a QR won't scan.
+ */
 export default function QRScannerModal({
   eventId,
   isOpen,
   onClose,
 }: QRScannerModalProps) {
-  const [scannerReady, setScannerReady] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [cameraState, setCameraState] = useState<"starting" | "ready" | "failed">(
+    "starting"
+  );
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [result, setResult] = useState<CheckInResult | null>(null);
+  const [manualCode, setManualCode] = useState("");
+  const busy = useRef(false);
+  const lastScan = useRef({ code: "", at: 0 });
 
-  const { mutate: checkInAttendee } = useMutationState(api.registrations.checkInAttendee);
+  const { mutate: checkInAttendee, isPending } = useMutationState(
+    api.registrations.checkInAttendee
+  );
 
-  const handleCheckIn = async (qrCode: string) => {
+  const checkIn = async (qrCode: string) => {
+    const code = qrCode.trim();
+    if (!code || busy.current) return;
+    busy.current = true;
     try {
-      const result = await checkInAttendee({ eventId, qrCode });
-
-      if (result.success) {
-        toast.success("✅ Check-in successful!");
-        onClose();
-      } else {
-        toast.error(result.message || "Check-in failed");
-      }
+      const response = await checkInAttendee({ eventId, qrCode: code });
+      const name = response.registration.attendeeName;
+      setResult(
+        response.success
+          ? { kind: "success", message: `${name} is checked in` }
+          : { kind: "warning", message: `${name} is already checked in` }
+      );
     } catch (error) {
-      toast.error(getErrorMessage(error, "Invalid QR code"));
+      setResult({
+        kind: "error",
+        message: getErrorMessage(error, "That ticket couldn't be checked in"),
+      });
+    } finally {
+      busy.current = false;
     }
   };
 
-  // Initialize QR Scanner
-  useEffect(() => {
-    let scanner: Html5QrcodeScanner | null = null;
-    let mounted = true;
+  const onScan = useEffectEvent((decodedText: string) => {
+    const now = Date.now();
+    const { code, at } = lastScan.current;
+    if (decodedText === code && now - at < REPEAT_SCAN_MS) return;
+    lastScan.current = { code: decodedText, at: now };
+    void checkIn(decodedText);
+  });
 
-    const initScanner = async () => {
-      if (!isOpen) return;
+  useEffect(() => {
+    if (!isOpen) return;
+    let scanner: Html5QrcodeScanner | null = null;
+    let cancelled = false;
+
+    const start = async () => {
+      try {
+        // Ask for the camera up front for a clear error if it's refused,
+        // then release it so the scanner can open it.
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        stream.getTracks().forEach((track) => track.stop());
+      } catch {
+        if (!cancelled) {
+          setCameraState("failed");
+          setCameraError(
+            "Camera access was refused. Allow it in your browser, or type ticket codes below."
+          );
+        }
+        return;
+      }
 
       try {
-        console.log("Initializing QR scanner...");
-
-        // Check camera permissions first
-        try {
-          await navigator.mediaDevices.getUserMedia({ video: true });
-          console.log("Camera permission granted");
-        } catch (permError) {
-          console.error("Camera permission denied:", permError);
-          setError("Camera permission denied. Please enable camera access.");
-          return;
-        }
-
-        // Dynamically import the library
         const { Html5QrcodeScanner } = await import("html5-qrcode");
-
-        if (!mounted) return;
-
-        console.log("Creating scanner instance...");
-
+        if (cancelled) return;
         scanner = new Html5QrcodeScanner(
           "qr-reader",
           {
@@ -83,90 +122,88 @@ export default function QRScannerModal({
             qrbox: { width: 250, height: 250 },
             aspectRatio: 1.0,
             showTorchButtonIfSupported: true,
-            videoConstraints: {
-              facingMode: "environment", // Use back camera on mobile
-            },
+            videoConstraints: { facingMode: "environment" },
           },
           /* verbose= */ false
         );
-
-        const onScanSuccess = (decodedText: string) => {
-          console.log("QR Code detected:", decodedText);
-          if (scanner) {
-            scanner.clear().catch(console.error);
-          }
-          handleCheckIn(decodedText);
-        };
-
-        const onScanError = (error: string) => {
-          // Only log actual errors, not "no QR code found" messages
-          if (error && !error.includes("NotFoundException")) {
-            console.debug("Scan error:", error);
-          }
-        };
-
-        scanner.render(onScanSuccess, onScanError);
-        setScannerReady(true);
-        setError(null);
-        console.log("Scanner rendered successfully");
+        // Keeps scanning after each read; repeats are filtered in onScan
+        scanner.render(onScan, () => {});
+        setCameraState("ready");
       } catch (error) {
-        console.error("Failed to initialize scanner:", error);
-        setError(
-          `Failed to start camera: ${getErrorMessage(error, "unknown error")}`
-        );
-        toast.error("Camera failed. Please use manual entry.");
+        if (!cancelled) {
+          setCameraState("failed");
+          setCameraError(
+            `The camera couldn't start (${getErrorMessage(error, "unknown error")}). Type ticket codes below.`
+          );
+        }
       }
     };
 
-    initScanner();
+    void start();
 
     return () => {
-      mounted = false;
-      if (scanner) {
-        console.log("Cleaning up scanner...");
-        scanner.clear().catch(console.error);
-      }
-      setScannerReady(false);
+      cancelled = true;
+      scanner?.clear().catch(() => {});
     };
   }, [isOpen]);
 
+  const handleManualCheckIn = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await checkIn(manualCode);
+    setManualCode("");
+  };
+
+  const ResultIcon = result ? RESULT_STYLES[result.kind].icon : null;
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <QrCode className="w-5 h-5 text-purple-500" />
-            Check-In Attendee
+            Check-In Attendees
           </DialogTitle>
           <DialogDescription>
-            Scan QR code or enter ticket ID manually
+            Scan tickets one after another, or type a ticket code.
           </DialogDescription>
         </DialogHeader>
 
-        {error ? (
-          <div className="text-red-500 text-sm">{error}</div>
+        {result && ResultIcon && (
+          <div
+            role="status"
+            className={`flex items-center gap-2 rounded-lg border p-3 text-sm font-medium ${RESULT_STYLES[result.kind].className}`}
+          >
+            <ResultIcon className="h-5 w-5 shrink-0" />
+            {result.message}
+          </div>
+        )}
+
+        {cameraState === "failed" ? (
+          <p className="text-sm text-red-400">{cameraError}</p>
         ) : (
           <>
-            <div
-              id="qr-reader"
-              className="w-full"
-              style={{ minHeight: "350px" }}
-            ></div>
-            {!scannerReady && (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="w-6 h-6 animate-spin text-purple-500" />
-                <span className="ml-2 text-sm text-muted-foreground">
-                  Starting camera...
-                </span>
+            <div id="qr-reader" className="w-full" style={{ minHeight: "300px" }} />
+            {cameraState === "starting" && (
+              <div className="flex items-center justify-center py-2 text-sm text-muted-foreground">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin text-purple-500" />
+                Starting camera…
               </div>
             )}
-            <p className="text-sm text-muted-foreground text-center">
-              {scannerReady
-                ? "Position the QR code within the frame"
-                : "Please allow camera access when prompted"}
-            </p>
           </>
         )}
+
+        <form onSubmit={handleManualCheckIn} className="flex gap-2">
+          <Input
+            value={manualCode}
+            onChange={(e) => setManualCode(e.target.value)}
+            placeholder="Ticket code"
+            aria-label="Ticket code"
+            autoComplete="off"
+          />
+          <Button type="submit" disabled={isPending || !manualCode.trim()}>
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Check in"}
+          </Button>
+        </form>
       </DialogContent>
     </Dialog>
   );
