@@ -1,7 +1,9 @@
 /* eslint-disable react-hooks/incompatible-library */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import type messages from "@/messages/en.json";
+import { useEffect, useMemo, useState } from "react";
 import type * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -49,83 +51,89 @@ import Image from "next/image";
 // HH:MM in 24h
 const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-const eventSchema = z.object({
-  title: z.string().min(5, "Title must be at least 5 characters"),
-  description: z.string().min(20, "Description must be at least 20 characters"),
-  category: z.string().min(1, "Please select a category"),
-  startDate: z.date({ error: "Start date is required" }),
-  endDate: z.date({ error: "End date is required" }),
-  startTime: z.string().regex(timeRegex, "Start time must be HH:MM"),
-  endTime: z.string().regex(timeRegex, "End time must be HH:MM"),
-  locationType: z.enum(["physical", "online"]).default("physical"),
-  venue: z
-    .string()
-    .url("Must be a valid URL")
-    .startsWith("https://", "Use an https:// link")
-    .optional()
-    .or(z.literal("")),
-  address: z.string().optional(),
-  citySlug: z.string().optional(),
-  district: z.string().optional(),
-  onlineUrl: z
-    .string()
-    .url("Must be a valid URL")
-    .startsWith("https://", "Use an https:// link")
-    .optional()
-    .or(z.literal("")),
-  capacity: z
-    .number({ error: "Enter a capacity" })
-    .int("Use a whole number")
-    .min(1, "Capacity must be at least 1"),
-  ticketType: z.enum(["free", "paid"]).default("free"),
-  ticketPrice: z
-    .number()
-    .int("Use a whole number of RWF")
-    .min(1, "The price must be at least 1 RWF")
-    .optional(),
-  coverImage: z.string().optional(),
-  coverImageCredit: z.object({ name: z.string(), url: z.string() }).optional(),
-  themeColor: z.string().default("#1e3a8a"),
-}).refine(
-  (data) => data.locationType === "online" || !!data.citySlug,
-  {
-    path: ["citySlug"],
-    message: "City is required",
-    when: ({ issues }) =>
-      !issues.some((issue) =>
-        ["locationType", "citySlug"].includes(String(issue.path?.[0]))
-      ),
-  }
-).refine(
-  (data) => data.locationType !== "online" || !!data.onlineUrl,
-  {
-    path: ["onlineUrl"],
-    message: "Add the meeting link for an online event",
-    when: ({ issues }) =>
-      !issues.some((issue) =>
-        ["locationType", "onlineUrl"].includes(String(issue.path?.[0]))
-      ),
-  }
-).refine(
-  (data) => data.ticketType !== "paid" || data.ticketPrice !== undefined,
-  {
-    path: ["ticketPrice"],
-    message: "Enter a ticket price for a paid event",
-    // Check this even while other fields (like the title) are invalid,
-    // so every problem shows at once
-    when: ({ issues }) =>
-      !issues.some((issue) =>
-        ["ticketType", "ticketPrice"].includes(String(issue.path?.[0]))
-      ),
-  }
-);
+type ValidationKey = keyof (typeof messages)["EventForm"]["validation"];
+
+/** The form's rules, with messages from the catalog. */
+function createEventSchema(v: (key: ValidationKey) => string) {
+  return z
+    .object({
+      title: z.string().min(5, v("titleMin")),
+      description: z.string().min(20, v("descriptionMin")),
+      category: z.string().min(1, v("category")),
+      startDate: z.date({ error: v("startDate") }),
+      endDate: z.date({ error: v("endDate") }),
+      startTime: z.string().regex(timeRegex, v("startTime")),
+      endTime: z.string().regex(timeRegex, v("endTime")),
+      locationType: z.enum(["physical", "online"]).default("physical"),
+      venue: z
+        .string()
+        .url(v("url"))
+        .startsWith("https://", v("https"))
+        .optional()
+        .or(z.literal("")),
+      address: z.string().optional(),
+      citySlug: z.string().optional(),
+      district: z.string().optional(),
+      onlineUrl: z
+        .string()
+        .url("Must be a valid URL")
+        .startsWith("https://", "Use an https:// link")
+        .optional()
+        .or(z.literal("")),
+      capacity: z
+        .number({ error: "Enter a capacity" })
+        .int("Use a whole number")
+        .min(1, "Capacity must be at least 1"),
+      ticketType: z.enum(["free", "paid"]).default("free"),
+      ticketPrice: z
+        .number()
+        .int("Use a whole number of RWF")
+        .min(1, "The price must be at least 1 RWF")
+        .optional(),
+      coverImage: z.string().optional(),
+      coverImageCredit: z
+        .object({ name: z.string(), url: z.string() })
+        .optional(),
+      themeColor: z.string().default("#1e3a8a"),
+    })
+    .refine((data) => data.locationType === "online" || !!data.citySlug, {
+      path: ["citySlug"],
+      message: "City is required",
+      when: ({ issues }) =>
+        !issues.some((issue) =>
+          ["locationType", "citySlug"].includes(String(issue.path?.[0]))
+        ),
+    })
+    .refine((data) => data.locationType !== "online" || !!data.onlineUrl, {
+      path: ["onlineUrl"],
+      message: "Add the meeting link for an online event",
+      when: ({ issues }) =>
+        !issues.some((issue) =>
+          ["locationType", "onlineUrl"].includes(String(issue.path?.[0]))
+        ),
+    })
+    .refine(
+      (data) => data.ticketType !== "paid" || data.ticketPrice !== undefined,
+      {
+        path: ["ticketPrice"],
+        message: "Enter a ticket price for a paid event",
+        // Check this even while other fields (like the title) are invalid,
+        // so every problem shows at once
+        when: ({ issues }) =>
+          !issues.some((issue) =>
+            ["ticketType", "ticketPrice"].includes(String(issue.path?.[0]))
+          ),
+      }
+    );
+}
 
 // Empty number inputs become undefined rather than NaN
 const toOptionalNumber = (value: string) =>
   value === "" ? undefined : Number(value);
 
-type EventFormValues = z.output<typeof eventSchema>;
-type EventFormInput = z.input<typeof eventSchema>;
+type EventSchema = ReturnType<typeof createEventSchema>;
+type EventFormValues = z.output<EventSchema>;
+type EventFormInput = z.input<EventSchema>;
 
 /** What the form submits: the fields createEvent and updateEvent take. */
 export type EventFormSubmission = FunctionArgs<typeof api.events.createEvent>;
@@ -154,7 +162,9 @@ type Draft = Partial<Record<keyof EventFormInput, unknown>>;
 
 function readDraft(key: string): Partial<EventFormInput> | null {
   try {
-    const draft = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null;
+    const draft = JSON.parse(
+      localStorage.getItem(key) ?? "null"
+    ) as Draft | null;
     if (!draft) return null;
     const toDate = (value: unknown) =>
       typeof value === "string" ? new Date(value) : undefined;
@@ -173,7 +183,9 @@ export function clearDraft(key: string) {
 }
 
 /** Form values for an existing event (dates as Kigali calendar days). */
-export function eventToFormValues(event: Doc<"events">): Partial<EventFormInput> {
+export function eventToFormValues(
+  event: Doc<"events">
+): Partial<EventFormInput> {
   const calendarDay = (timestamp: number) => {
     const local = new TZDate(timestamp, event.timezone);
     return new Date(local.getFullYear(), local.getMonth(), local.getDate());
@@ -211,6 +223,10 @@ export default function EventForm({
   draftKey,
   ensureSignedIn = () => true,
 }: EventFormProps) {
+  const t = useTranslations("EventForm");
+  const tv = useTranslations("EventForm.validation");
+  // Rebuilt only if the language changes
+  const schema = useMemo(() => createEventSchema((key) => tv(key)), [tv]);
   const [showImagePicker, setShowImagePicker] = useState(false);
 
   const {
@@ -223,7 +239,7 @@ export default function EventForm({
     control,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(eventSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       locationType: "physical",
       ticketType: "free",
@@ -261,7 +277,6 @@ export default function EventForm({
   const trackPhotoDownload = useAction(api.images.trackPhotoDownload);
   const startTime = watch("startTime");
   const endTime = watch("endTime");
-
 
   // Color presets - all available to everyone
   const colorPresets = [
@@ -302,11 +317,11 @@ export default function EventForm({
       const end = combineDateTime(data.endDate, data.endTime);
 
       if (!start || !end) {
-        toast.error("Please select both date and time for start and end.");
+        toast.error(t("needDateTimes"));
         return;
       }
       if (end.getTime() <= start.getTime()) {
-        toast.error("End date/time must be after start date/time.");
+        toast.error(t("endAfterStart"));
         return;
       }
 
@@ -325,7 +340,9 @@ export default function EventForm({
         citySlug: data.citySlug || undefined,
         district: data.district,
         onlineUrl:
-          data.locationType === "online" ? data.onlineUrl || undefined : undefined,
+          data.locationType === "online"
+            ? data.onlineUrl || undefined
+            : undefined,
         capacity: data.capacity,
         ticketType: data.ticketType,
         ticketPrice: data.ticketPrice || undefined,
@@ -333,9 +350,8 @@ export default function EventForm({
         coverImageCredit: data.coverImage ? data.coverImageCredit : undefined,
         themeColor: data.themeColor,
       });
-
     } catch (error) {
-      toast.error(getErrorMessage(error, "Couldn't save the event"));
+      toast.error(getErrorMessage(error, t("saveFailed")));
     }
   };
 
@@ -348,7 +364,7 @@ export default function EventForm({
       setValue("capacity", generatedData.suggestedCapacity);
     }
     setValue("ticketType", generatedData.suggestedTicketType);
-    toast.success("Event details filled! Customize as needed.");
+    toast.success(t("aiFilled"));
   };
 
   return (
@@ -386,21 +402,21 @@ export default function EventForm({
             {coverImage ? (
               <Image
                 src={coverImage}
-                alt="Cover"
+                alt={t("coverAlt")}
                 className="w-full h-full object-cover"
                 width={500}
                 height={500}
               />
             ) : (
               <span className="opacity-60 text-sm">
-                Click to add cover image
+                {t("addCover")}
               </span>
             )}
           </div>
           <PhotoCredit credit={coverImage ? coverImageCredit : undefined} />
 
           <div className="space-y-2">
-            <Label className="text-sm">Theme Color</Label>
+            <Label className="text-sm">{t("themeColor")}</Label>
             <div className="flex gap-2 flex-wrap">
               {colorPresets.map((color) => (
                 <button
@@ -412,7 +428,7 @@ export default function EventForm({
                     borderColor: themeColor === color ? "white" : "transparent",
                   }}
                   onClick={() => setValue("themeColor", color)}
-                  aria-label={`Theme colour ${color}`}
+                  aria-label={t("themeColorOption", { color })}
                   aria-pressed={themeColor === color}
                 />
               ))}
@@ -437,7 +453,7 @@ export default function EventForm({
           <div>
             <Input
               {...register("title")}
-              placeholder="Event Name"
+              placeholder={t("name")}
               className="text-3xl font-semibold bg-transparent border-none focus-visible:ring-0"
             />
             {errors.title && (
@@ -451,7 +467,7 @@ export default function EventForm({
           <div className="grid grid-cols-2 gap-6">
             {/* Start */}
             <div className="space-y-2">
-              <Label className="text-sm">Start (Kigali time)</Label>
+              <Label className="text-sm">{t("start")}</Label>
               <div className="grid grid-cols-[1fr_auto] gap-2">
                 <Popover>
                   <PopoverTrigger asChild>
@@ -459,7 +475,7 @@ export default function EventForm({
                       variant="outline"
                       className="w-full justify-between"
                     >
-                      {startDate ? format(startDate, "PPP") : "Pick date"}
+                      {startDate ? format(startDate, "PPP") : t("pickDate")}
                       <CalendarIcon className="w-4 h-4 opacity-60" />
                     </Button>
                   </PopoverTrigger>
@@ -475,7 +491,7 @@ export default function EventForm({
                 <Input
                   type="time"
                   {...register("startTime")}
-                  placeholder="hh:mm"
+                  placeholder={t("timePlaceholder")}
                 />
               </div>
               {(errors.startDate || errors.startTime) && (
@@ -487,7 +503,7 @@ export default function EventForm({
 
             {/* End */}
             <div className="space-y-2">
-              <Label className="text-sm">End (Kigali time)</Label>
+              <Label className="text-sm">{t("end")}</Label>
               <div className="grid grid-cols-[1fr_auto] gap-2">
                 <Popover>
                   <PopoverTrigger asChild>
@@ -495,7 +511,7 @@ export default function EventForm({
                       variant="outline"
                       className="w-full justify-between"
                     >
-                      {endDate ? format(endDate, "PPP") : "Pick date"}
+                      {endDate ? format(endDate, "PPP") : t("pickDate")}
                       <CalendarIcon className="w-4 h-4 opacity-60" />
                     </Button>
                   </PopoverTrigger>
@@ -511,7 +527,7 @@ export default function EventForm({
                 <Input
                   type="time"
                   {...register("endTime")}
-                  placeholder="hh:mm"
+                  placeholder={t("timePlaceholder")}
                 />
               </div>
               {(errors.endDate || errors.endTime) && (
@@ -538,14 +554,14 @@ export default function EventForm({
 
           {/* Category */}
           <div className="space-y-2">
-            <Label className="text-sm">Category</Label>
+            <Label className="text-sm">{t("category")}</Label>
             <Controller
               control={control}
               name="category"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select category" />
+                    <SelectValue placeholder={t("selectCategory")} />
                   </SelectTrigger>
                   <SelectContent>
                     {CATEGORIES.map((cat) => (
@@ -564,15 +580,23 @@ export default function EventForm({
 
           {/* Location */}
           <div className="space-y-3">
-            <Label className="text-sm">Location</Label>
+            <Label className="text-sm">{t("location")}</Label>
             <div className="flex items-center gap-6" role="radiogroup">
               <label className="flex items-center gap-2">
-                <input type="radio" value="physical" {...register("locationType")} />
-                In person
+                <input
+                  type="radio"
+                  value="physical"
+                  {...register("locationType")}
+                />
+                {t("inPerson")}
               </label>
               <label className="flex items-center gap-2">
-                <input type="radio" value="online" {...register("locationType")} />
-                Online
+                <input
+                  type="radio"
+                  value="online"
+                  {...register("locationType")}
+                />
+                {t("online")}
               </label>
             </div>
 
@@ -581,14 +605,16 @@ export default function EventForm({
                 <Input
                   {...register("onlineUrl")}
                   type="url"
-                  aria-label="Meeting link"
-                  placeholder="Meeting link (Zoom, Google Meet…)"
+                  aria-label={t("meetingLink")}
+                  placeholder={t("meetingLinkPlaceholder")}
                 />
                 <p className="text-xs opacity-70">
-                  Only shown to you and people who register.
+                  {t("meetingLinkNote")}
                 </p>
                 {errors.onlineUrl && (
-                  <p className="text-sm text-red-400">{errors.onlineUrl.message}</p>
+                  <p className="text-sm text-red-400">
+                    {errors.onlineUrl.message}
+                  </p>
                 )}
               </div>
             )}
@@ -604,8 +630,8 @@ export default function EventForm({
                       field.onChange(value);
                       setValue("district", undefined);
                     }}
-                    placeholder={isOnline ? "City (optional)" : "Select city"}
-                    aria-label="City"
+                    placeholder={isOnline ? t("cityOptional") : t("selectCity")}
+                    aria-label={t("city")}
                     className="w-full"
                   />
                 )}
@@ -629,11 +655,11 @@ export default function EventForm({
 
             {!isOnline && (
               <div className="space-y-2 mt-6">
-                <Label className="text-sm">Venue Details</Label>
+                <Label className="text-sm">{t("venue")}</Label>
 
                 <Input
                   {...register("venue")}
-                  placeholder="Venue link (Google Maps Link)"
+                  placeholder={t("venueLink")}
                   type="url"
                 />
                 {errors.venue && (
@@ -642,7 +668,7 @@ export default function EventForm({
 
                 <Input
                   {...register("address")}
-                  placeholder="Full address / street / building (optional)"
+                  placeholder={t("address")}
                 />
               </div>
             )}
@@ -650,10 +676,10 @@ export default function EventForm({
 
           {/* Description */}
           <div className="space-y-2">
-            <Label>Description</Label>
+            <Label>{t("description")}</Label>
             <Textarea
               {...register("description")}
-              placeholder="Tell people about your event..."
+              placeholder={t("descriptionPlaceholder")}
               rows={4}
             />
             {errors.description && (
@@ -665,7 +691,7 @@ export default function EventForm({
 
           {/* Ticketing */}
           <div className="space-y-3">
-            <Label className="text-sm">Tickets</Label>
+            <Label className="text-sm">{t("tickets")}</Label>
             <div className="flex items-center gap-6">
               <label className="flex items-center gap-2">
                 <input
@@ -674,11 +700,11 @@ export default function EventForm({
                   {...register("ticketType")}
                   defaultChecked
                 />{" "}
-                Free
+                {t("free")}
               </label>
               <label className="flex items-center gap-2">
                 <input type="radio" value="paid" {...register("ticketType")} />{" "}
-                Paid
+                {t("paid")}
               </label>
             </div>
 
@@ -688,7 +714,7 @@ export default function EventForm({
                 min={1}
                 step={1}
                 inputMode="numeric"
-                placeholder="Ticket price (RWF)"
+                placeholder={t("pricePlaceholder")}
                 {...register("ticketPrice", { setValueAs: toOptionalNumber })}
               />
             )}
@@ -701,14 +727,14 @@ export default function EventForm({
 
           {/* Capacity */}
           <div className="space-y-2">
-            <Label className="text-sm">Capacity</Label>
+            <Label className="text-sm">{t("capacity")}</Label>
             <Input
               type="number"
               min={1}
               step={1}
               inputMode="numeric"
               {...register("capacity", { valueAsNumber: true })}
-              placeholder="Ex: 100"
+              placeholder={t("capacityPlaceholder")}
             />
             {errors.capacity && (
               <p className="text-sm text-red-400">{errors.capacity.message}</p>

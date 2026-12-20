@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useProtectedQuery } from "@/hooks/use-protected-query";
 import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatEventDate, formatLocation, formatPrice } from "@/lib/format";
@@ -46,6 +47,8 @@ import { AttendeeCard } from "../_components/attendee-card";
 export default function EventDashboardPage() {
   const params = useParams();
   const router = useRouter();
+  const t = useTranslations("Organizer");
+  const tc = useTranslations("Organizer.csv");
   const eventId = params.eventId as string;
 
   const [activeTab, setActiveTab] = useState("all");
@@ -81,9 +84,9 @@ export default function EventDashboardPage() {
     if (!dashboardData) return;
     try {
       await cancelEvent({ eventId: dashboardData.event._id });
-      toast.success("Event cancelled");
+      toast.success(t("cancelled"));
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to cancel event"));
+      toast.error(getErrorMessage(error, t("cancelFailed")));
     }
   };
 
@@ -92,10 +95,10 @@ export default function EventDashboardPage() {
 
     try {
       await deleteEvent({ eventId: dashboardData.event._id });
-      toast.success("Event deleted successfully");
+      toast.success(t("deleted"));
       router.push("/my-events");
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to delete event"));
+      toast.error(getErrorMessage(error, t("deleteFailed")));
     }
   };
 
@@ -104,7 +107,7 @@ export default function EventDashboardPage() {
       (reg) => reg.status === "confirmed"
     );
     if (!dashboardData || confirmed.length === 0) {
-      toast.error("No registrations to export");
+      toast.error(t("nothingToExport"));
       return;
     }
     const { event } = dashboardData;
@@ -112,20 +115,28 @@ export default function EventDashboardPage() {
       formatEventDate(ts, "yyyy-MM-dd HH:mm", event.timezone);
 
     const csv = toCsv([
-      ["Name", "Email", "Phone", "Registered at", "Checked in", "Checked in at", "Ticket code"],
+      [
+        tc("name"),
+        tc("email"),
+        tc("phone"),
+        tc("registeredAt"),
+        tc("checkedIn"),
+        tc("checkedInAt"),
+        tc("ticketCode"),
+      ],
       ...confirmed.map((reg) => [
         reg.attendeeName,
         reg.attendeeEmail,
         reg.attendeePhone ? formatRwandanPhoneLocal(reg.attendeePhone) : "",
         when(reg.registeredAt),
-        reg.checkedIn ? "Yes" : "No",
+        reg.checkedIn ? tc("yes") : tc("no"),
         reg.checkedInAt ? when(reg.checkedInAt) : "",
         reg.qrCode,
       ]),
     ]);
     const filename = `${event.slug.replace(/-\d+$/, "")}-attendees.csv`;
     downloadCsv(filename, csv);
-    toast.success("CSV exported");
+    toast.success(t("exported"));
   };
 
   if (isLoading || loadingRegistrations) {
@@ -170,7 +181,7 @@ export default function EventDashboardPage() {
             className="gap-2 -ml-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to My Events
+            {t("backToMyEvents")}
           </Button>
         </div>
 
@@ -216,7 +227,7 @@ export default function EventDashboardPage() {
               className="gap-2 flex-1"
             >
               <Eye className="w-4 h-4" />
-              View
+              {t("view")}
             </Button>
             {!event.cancelledAt && now <= event.endDate && (
               <Button
@@ -226,7 +237,7 @@ export default function EventDashboardPage() {
                 className="gap-2 flex-1"
               >
                 <Pencil className="w-4 h-4" />
-                Edit
+                {t("edit")}
               </Button>
             )}
             {/* With registrations an event can only be cancelled, so
@@ -242,7 +253,7 @@ export default function EventDashboardPage() {
                   className="text-red-500 hover:text-red-600 gap-2 flex-1"
                 >
                   <Ban className="w-4 h-4" />
-                  Cancel event
+                  {t("cancelEvent")}
                 </Button>
               )
             ) : (
@@ -254,7 +265,7 @@ export default function EventDashboardPage() {
                 className="text-red-500 hover:text-red-600 gap-2 flex-1"
               >
                 <Trash2 className="w-4 h-4" />
-                {isDeleting ? "Deleting..." : "Delete"}
+                {isDeleting ? t("deleting") : t("delete")}
               </Button>
             )}
           </div>
@@ -262,8 +273,7 @@ export default function EventDashboardPage() {
 
         {event.cancelledAt && (
           <div className="mb-8 rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
-            You cancelled this event. It&apos;s hidden from Explore and nobody can
-            register or check in.
+            {t("youCancelled")}
           </div>
         )}
 
@@ -275,11 +285,11 @@ export default function EventDashboardPage() {
             onClick={() => setShowQRScanner(true)}
           >
             <QrCode className="w-6 h-6" />
-            Scan QR Code to Check-In
+            {t("scan")}
           </Button>
         ) : now < event.startDate ? (
           <p className="mb-8 text-sm text-muted-foreground">
-            The check-in scanner opens 2 hours before the event starts.
+            {t("scannerOpens")}
           </p>
         ) : null}
 
@@ -294,7 +304,7 @@ export default function EventDashboardPage() {
                 <p className="text-2xl font-bold">
                   {stats.totalRegistrations}/{stats.capacity}
                 </p>
-                <p className="text-sm text-muted-foreground">Capacity</p>
+                <p className="text-sm text-muted-foreground">{t("capacity")}</p>
               </div>
             </CardContent>
           </Card>
@@ -306,7 +316,7 @@ export default function EventDashboardPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.checkedInCount}</p>
-                <p className="text-sm text-muted-foreground">Checked In</p>
+                <p className="text-sm text-muted-foreground">{t("checkedIn")}</p>
               </div>
             </CardContent>
           </Card>
@@ -322,11 +332,12 @@ export default function EventDashboardPage() {
                     {formatPrice(stats.expectedRevenue, event.currency)}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Expected at door
+                    {t("expected")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {formatPrice(stats.collectedRevenue, event.currency)}{" "}
-                    collected so far
+                    {t("collected", {
+                      amount: formatPrice(stats.collectedRevenue, event.currency),
+                    })}
                   </p>
                 </div>
               </CardContent>
@@ -339,7 +350,7 @@ export default function EventDashboardPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold">{stats.checkInRate}%</p>
-                  <p className="text-sm text-muted-foreground">Check-in Rate</p>
+                  <p className="text-sm text-muted-foreground">{t("checkInRate")}</p>
                 </div>
               </CardContent>
             </Card>
@@ -361,19 +372,19 @@ export default function EventDashboardPage() {
         </div>
 
         {/* Attendee Management */}
-        <h2 className="text-2xl font-bold mb-4">Attendee Management</h2>
+        <h2 className="text-2xl font-bold mb-4">{t("attendees")}</h2>
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="mb-4">
             <TabsTrigger value="all">
-              All ({stats.totalRegistrations})
+              {t("tabAll", { count: stats.totalRegistrations })}
             </TabsTrigger>
             <TabsTrigger value="checked-in">
-              Checked In ({stats.checkedInCount})
+              {t("tabCheckedIn", { count: stats.checkedInCount })}
             </TabsTrigger>
             <TabsTrigger value="pending">
-              Pending ({stats.pendingCount})
+              {t("tabPending", { count: stats.pendingCount })}
             </TabsTrigger>
           </TabsList>
 
@@ -382,7 +393,7 @@ export default function EventDashboardPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search by name, email, or QR code..."
+                placeholder={t("searchAttendees")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -394,7 +405,7 @@ export default function EventDashboardPage() {
               className="gap-2"
             >
               <Download className="w-4 h-4" />
-              Export CSV
+              {t("exportCsv")}
             </Button>
           </div>
 
@@ -409,7 +420,7 @@ export default function EventDashboardPage() {
               ))
             ) : (
               <div className="text-center py-12 text-muted-foreground">
-                No attendees found
+                {t("noAttendees")}
               </div>
             )}
           </TabsContent>
@@ -419,18 +430,18 @@ export default function EventDashboardPage() {
       <ConfirmDialog
         open={confirmingCancel}
         onOpenChange={setConfirmingCancel}
-        title="Cancel this event?"
-        description="It will be marked as cancelled, taken off Explore and search, and nobody will be able to register or check in. This can't be undone."
-        confirmLabel="Cancel event"
+        title={t("cancelTitle")}
+        description={t("cancelBody")}
+        confirmLabel={t("cancelEvent")}
         onConfirm={handleCancel}
       />
 
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
-        title="Delete this event?"
-        description="This permanently deletes the event and all of its registrations. It can't be undone."
-        confirmLabel="Delete event"
+        title={t("deleteTitle")}
+        description={t("deleteBody")}
+        confirmLabel={t("deleteConfirm")}
         onConfirm={handleDelete}
       />
 

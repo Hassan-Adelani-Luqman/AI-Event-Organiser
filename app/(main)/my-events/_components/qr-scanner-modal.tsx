@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type * as React from "react";
 import type { Html5QrcodeScanner } from "html5-qrcode";
@@ -51,9 +52,13 @@ export default function QRScannerModal({
   const [cameraState, setCameraState] = useState<"starting" | "ready" | "failed">(
     "starting"
   );
-  const [cameraError, setCameraError] = useState<string | null>(null);
+  // Translated when shown, so the camera effect doesn't depend on t
+  const [cameraError, setCameraError] = useState<
+    { kind: "refused" } | { kind: "failed"; detail?: string } | null
+  >(null);
   const [result, setResult] = useState<CheckInResult | null>(null);
   const [manualCode, setManualCode] = useState("");
+  const t = useTranslations("Scanner");
   const busy = useRef(false);
   const lastScan = useRef({ code: "", at: 0 });
 
@@ -70,13 +75,13 @@ export default function QRScannerModal({
       const name = response.registration.attendeeName;
       setResult(
         response.success
-          ? { kind: "success", message: `${name} is checked in` }
-          : { kind: "warning", message: `${name} is already checked in` }
+          ? { kind: "success", message: t("checkedIn", { name }) }
+          : { kind: "warning", message: t("alreadyIn", { name }) }
       );
     } catch (error) {
       setResult({
         kind: "error",
-        message: getErrorMessage(error, "That ticket couldn't be checked in"),
+        message: getErrorMessage(error, t("failed")),
       });
     } finally {
       busy.current = false;
@@ -105,9 +110,7 @@ export default function QRScannerModal({
       } catch {
         if (!cancelled) {
           setCameraState("failed");
-          setCameraError(
-            "Camera access was refused. Allow it in your browser, or type ticket codes below."
-          );
+          setCameraError({ kind: "refused" });
         }
         return;
       }
@@ -132,9 +135,10 @@ export default function QRScannerModal({
       } catch (error) {
         if (!cancelled) {
           setCameraState("failed");
-          setCameraError(
-            `The camera couldn't start (${getErrorMessage(error, "unknown error")}). Type ticket codes below.`
-          );
+          setCameraError({
+            kind: "failed",
+            detail: error instanceof Error ? error.message : undefined,
+          });
         }
       }
     };
@@ -161,10 +165,10 @@ export default function QRScannerModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <QrCode className="w-5 h-5 text-purple-500" />
-            Check-In Attendees
+            {t("title")}
           </DialogTitle>
           <DialogDescription>
-            Scan tickets one after another, or type a ticket code.
+            {t("body")}
           </DialogDescription>
         </DialogHeader>
 
@@ -179,14 +183,22 @@ export default function QRScannerModal({
         )}
 
         {cameraState === "failed" ? (
-          <p className="text-sm text-red-400">{cameraError}</p>
+          <p className="text-sm text-red-400">
+            {cameraError?.kind === "refused"
+              ? t("cameraRefused")
+              : t("cameraFailed", {
+                  detail:
+                    (cameraError?.kind === "failed" && cameraError.detail) ||
+                    t("unknownError"),
+                })}
+          </p>
         ) : (
           <>
             <div id="qr-reader" className="w-full" style={{ minHeight: "300px" }} />
             {cameraState === "starting" && (
               <div className="flex items-center justify-center py-2 text-sm text-muted-foreground">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin text-purple-500" />
-                Starting camera…
+                {t("starting")}
               </div>
             )}
           </>
@@ -196,12 +208,12 @@ export default function QRScannerModal({
           <Input
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
-            placeholder="Ticket code"
-            aria-label="Ticket code"
+            placeholder={t("code")}
+            aria-label={t("code")}
             autoComplete="off"
           />
           <Button type="submit" disabled={isPending || !manualCode.trim()}>
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Check in"}
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t("checkIn")}
           </Button>
         </form>
       </DialogContent>

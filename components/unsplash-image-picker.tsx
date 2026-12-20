@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type * as React from "react";
 import Image from "next/image";
@@ -31,6 +32,7 @@ export default function UnsplashImagePicker({
   onClose,
   onSelect,
 }: UnsplashImagePickerProps) {
+  const t = useTranslations("PhotoPicker");
   const searchPhotos = useAction(api.images.searchPhotos);
   const { isAuthenticated } = useConvexAuth();
   const [query, setQuery] = useState(INITIAL_QUERY);
@@ -44,7 +46,7 @@ export default function UnsplashImagePicker({
     try {
       setPhotos(await searchPhotos({ query: text }));
     } catch (err) {
-      setError(getErrorMessage(err, "Photo search failed"));
+      setError(getErrorMessage(err, t("failed")));
     } finally {
       setLoading(false);
     }
@@ -59,13 +61,13 @@ export default function UnsplashImagePicker({
       .then((results) => !cancelled && setPhotos(results))
       .catch(
         (err) =>
-          !cancelled && setError(getErrorMessage(err, "Photo search failed"))
+          !cancelled && setError(getErrorMessage(err, t("failed")))
       )
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [searchPhotos, isAuthenticated]);
+  }, [searchPhotos, isAuthenticated, t]);
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -76,18 +78,18 @@ export default function UnsplashImagePicker({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Choose Cover Image</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSearch} className="flex gap-2">
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search for images..."
-            aria-label="Search photos"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchLabel")}
             className="flex-1"
           />
-          <Button type="submit" disabled={loading} aria-label="Search">
+          <Button type="submit" disabled={loading} aria-label={t("search")}>
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
@@ -105,7 +107,7 @@ export default function UnsplashImagePicker({
             </div>
           ) : photos.length === 0 ? (
             <p className="py-12 text-center text-muted-foreground">
-              No photos found. Try another search.
+              {t("none")}
             </p>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 py-4">
@@ -118,7 +120,10 @@ export default function UnsplashImagePicker({
                   >
                     <Image
                       src={photo.thumbUrl}
-                      alt={photo.description || `Photo by ${photo.photographer}`}
+                      alt={
+                        photo.description ||
+                        t("photoBy", { name: photo.photographer })
+                      }
                       className="w-full h-full object-cover"
                       width={400}
                       height={225}
@@ -134,15 +139,18 @@ export default function UnsplashImagePicker({
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Photos from{" "}
-          <a
-            href="https://unsplash.com/?utm_source=spott&utm_medium=referral"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline"
-          >
-            Unsplash
-          </a>
+          {t.rich("attribution", {
+            unsplash: (chunks) => (
+              <a
+                href="https://unsplash.com/?utm_source=spott&utm_medium=referral"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       </DialogContent>
     </Dialog>

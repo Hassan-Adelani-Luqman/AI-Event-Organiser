@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export default function AIEventCreator({
   /** Called before opening; return false to keep it closed (e.g. to sign in first). */
   canOpen?: () => boolean;
 }) {
+  const t = useTranslations("AiCreator");
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,7 +35,7 @@ export default function AIEventCreator({
 
   const generateEvent = async () => {
     if (!prompt.trim()) {
-      toast.error("Please describe your event");
+      toast.error(t("needPrompt"));
       return;
     }
 
@@ -41,12 +43,12 @@ export default function AIEventCreator({
     try {
       const data = await generateEventDetails({ prompt });
       onEventGenerated(data);
-      toast.success("Event details generated! Review and customize below.");
+      toast.success(t("generated"));
       setIsOpen(false);
       setPrompt("");
     } catch (error) {
       toast.error(
-        getErrorMessage(error, "Failed to generate event. Please try again.")
+        getErrorMessage(error, t("failed"))
       );
     } finally {
       setLoading(false);
@@ -61,17 +63,17 @@ export default function AIEventCreator({
       <DialogTrigger asChild>
         <Button variant="outline" className="gap-2">
           <Sparkles className="w-4 h-4" />
-          Generate with AI
+          {t("open")}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-purple-500" />
-            AI Event Creator
+            {t("title")}
           </DialogTitle>
           <DialogDescription>
-            Describe your event idea and let AI create the details for you
+            {t("body")}
           </DialogDescription>
         </DialogHeader>
 
@@ -79,7 +81,7 @@ export default function AIEventCreator({
           <Textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Example: A tech meetup about React 19 for developers in Bangalore. It should cover new features like Actions and use hook improvements..."
+            placeholder={t("placeholder")}
             rows={6}
             className="resize-none"
           />
@@ -90,7 +92,7 @@ export default function AIEventCreator({
               onClick={() => setIsOpen(false)}
               className="flex-1"
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               onClick={generateEvent}
@@ -100,12 +102,12 @@ export default function AIEventCreator({
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Generating...
+                  {t("generating")}
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  Generate
+                  {t("generate")}
                 </>
               )}
             </Button>

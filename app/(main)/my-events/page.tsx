@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useProtectedQuery } from "@/hooks/use-protected-query";
 import { useMutationState } from "@/hooks/use-mutation-state";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 
 export default function MyEventsPage() {
   const router = useRouter();
+  const t = useTranslations("Organizer");
 
   const events = useProtectedQuery(api.events.getMyEvents);
   const isLoading = events === undefined;
@@ -30,9 +32,9 @@ export default function MyEventsPage() {
     if (!eventToDelete) return;
     try {
       await deleteEvent({ eventId: eventToDelete });
-      toast.success("Event deleted successfully");
+      toast.success(t("deleted"));
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to delete event"));
+      toast.error(getErrorMessage(error, t("deleteFailed")));
     }
   };
 
@@ -54,8 +56,8 @@ export default function MyEventsPage() {
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-4xl font-bold mb-2">My Events</h1>
-            <p className="text-muted-foreground">Manage your created events</p>
+            <h1 className="text-4xl font-bold mb-2">{t("myEvents")}</h1>
+            <p className="text-muted-foreground">{t("myEventsBody")}</p>
           </div>
         </div>
 
@@ -63,14 +65,14 @@ export default function MyEventsPage() {
           <Card className="p-12 text-center">
             <div className="max-w-md mx-auto space-y-4">
               <div className="text-6xl mb-4">📅</div>
-              <h2 className="text-2xl font-bold">No events yet</h2>
+              <h2 className="text-2xl font-bold">{t("emptyTitle")}</h2>
               <p className="text-muted-foreground">
-                Create your first event and start managing attendees
+                {t("emptyBody")}
               </p>
               <Button asChild className="gap-2">
                 <Link href="/create-event">
                   <Plus className="w-4 h-4" />
-                  Create Your First Event
+                  {t("createFirst")}
                 </Link>
               </Button>
             </div>
@@ -95,9 +97,9 @@ export default function MyEventsPage() {
       <ConfirmDialog
         open={eventToDelete !== null}
         onOpenChange={(open) => !open && setEventToDelete(null)}
-        title="Delete this event?"
-        description="This permanently deletes the event and all of its registrations. It can't be undone."
-        confirmLabel="Delete event"
+        title={t("deleteTitle")}
+        description={t("deleteBody")}
+        confirmLabel={t("deleteConfirm")}
         onConfirm={handleDelete}
       />
     </div>

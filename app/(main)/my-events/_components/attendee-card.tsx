@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useMutationState } from "@/hooks/use-mutation-state";
 import { formatEventDate } from "@/lib/format";
@@ -15,6 +16,7 @@ export function AttendeeCard({
 }: {
   registration: Doc<"registrations">;
 }) {
+  const t = useTranslations("Organizer");
   const { mutate: checkInAttendee, isPending: isLoading } = useMutationState(
     api.registrations.checkInAttendee
   );
@@ -26,12 +28,12 @@ export function AttendeeCard({
         qrCode: registration.qrCode,
       });
       if (result.success) {
-        toast.success("Attendee checked in successfully");
+        toast.success(t("checkInDone"));
       } else {
         toast.error(result.message);
       }
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to check in attendee"));
+      toast.error(getErrorMessage(error, t("checkInFailed")));
     }
   };
 
@@ -59,12 +61,16 @@ export function AttendeeCard({
           </p>
           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
             <span>
-              {registration.checkedIn ? "⏰ Checked in" : "📅 Registered"}{" "}
+              {registration.checkedIn
+                ? t("attendeeCheckedIn")
+                : t("attendeeRegistered")}{" "}
               {registration.checkedIn && registration.checkedInAt
                 ? formatEventDate(registration.checkedInAt, "PPp")
                 : formatEventDate(registration.registeredAt, "PPp")}
             </span>
-            <span className="font-mono">QR: {registration.qrCode}</span>
+            <span className="font-mono">
+              {t("qr", { code: registration.qrCode })}
+            </span>
           </div>
         </div>
 
@@ -81,7 +87,7 @@ export function AttendeeCard({
             ) : (
               <>
                 <CheckCircle className="w-4 h-4" />
-                Check In
+                {t("checkIn")}
               </>
             )}
           </Button>

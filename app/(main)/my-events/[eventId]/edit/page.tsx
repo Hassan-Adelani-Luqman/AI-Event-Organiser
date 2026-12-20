@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 export default function EditEventPage() {
   const params = useParams();
   const router = useRouter();
+  const t = useTranslations("Organizer");
   const eventId = params.eventId as string;
 
   // The dashboard query only returns events the signed-in user organizes
@@ -38,14 +40,12 @@ export default function EditEventPage() {
   if (event.cancelledAt || event.endDate < now) {
     return (
       <div className="mx-auto max-w-xl space-y-4 px-6 py-16 text-center">
-        <h1 className="text-3xl font-bold">This event can&apos;t be edited</h1>
+        <h1 className="text-3xl font-bold">{t("cantEdit")}</h1>
         <p className="text-muted-foreground">
-          {event.cancelledAt
-            ? "It has been cancelled."
-            : "It has already ended."}
+          {event.cancelledAt ? t("cancelledNote") : t("endedNote")}
         </p>
         <Button asChild>
-          <Link href={`/my-events/${event._id}`}>Back to the dashboard</Link>
+          <Link href={`/my-events/${event._id}`}>{t("backToDashboard")}</Link>
         </Button>
       </div>
     );
@@ -54,13 +54,13 @@ export default function EditEventPage() {
   return (
     <EventForm
       key={event._id}
-      heading="Edit Event"
-      submitLabel="Save changes"
-      pendingLabel="Saving..."
+      heading={t("editHeading")}
+      submitLabel={t("save")}
+      pendingLabel={t("saving")}
       initialValues={{ ...eventToFormValues(event), onlineUrl: onlineUrl ?? "" }}
       onSubmit={async (input) => {
         await updateEvent({ eventId: event._id, ...input });
-        toast.success("Changes saved");
+        toast.success(t("saved"));
         router.push(`/my-events/${event._id}`);
       }}
     />
