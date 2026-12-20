@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/purity */
 "use client";
 
 import { useQuery } from "convex/react";
@@ -21,7 +20,7 @@ import {
 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
-import { useUser } from "@clerk/nextjs";
+import { useClerk, useUser } from "@clerk/nextjs";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,8 +43,12 @@ function darkenColor(color: string, amount: number) {
 export default function EventDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useUser();
+  const { user, isLoaded: isClerkLoaded } = useUser();
+  const clerk = useClerk();
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  // Read the clock once per visit (rendering must stay pure)
+  const [now] = useState(Date.now);
+  const currentUser = useQuery(api.users.getCurrentUser);
 
   // Fetch event details
   const event = useQuery(api.events.getEventBySlug, {
@@ -54,8 +57,10 @@ export default function EventDetailPage() {
   const isLoading = event === undefined;
 
   // Check if user is already registered
-  const registration = useQuery(api.registrations.checkRegistration,
-    event?._id ? { eventId: event._id } : "skip");
+  const registration = useQuery(
+    api.registrations.checkRegistration,
+    event?._id ? { eventId: event._id } : "skip"
+  );
 
   const handleShare = async () => {
     if (!event) return;
@@ -89,7 +94,8 @@ export default function EventDetailPage() {
 
   const handleRegister = () => {
     if (!user) {
-      toast.error("Please sign in to register");
+      // Sign in without leaving the event page, then register
+      clerk.openSignIn({ fallbackRedirectUrl: window.location.href });
       return;
     }
     setShowRegisterModal(true);
@@ -108,8 +114,12 @@ export default function EventDetailPage() {
   }
 
   const isEventFull = event.registrationCount >= event.capacity;
-  const isEventPast = event.endDate < Date.now();
-  const isOrganizer = user?.id === event.organizerId;
+  const isEventPast = event.endDate < now;
+  // Compare Convex user ids (the Clerk user id is a different value)
+  const isOrganizer =
+    currentUser != null && currentUser._id === event.organizerId;
+  const isRegistered = registration?.status === "confirmed";
+  const hasCancelled = registration?.status === "cancelled";
 
   return (
     <div
@@ -306,7 +316,14 @@ export default function EventDetailPage() {
                 <Separator />
 
                 {/* Registration Button */}
-                {registration ? (
+                {isOrganizer ? (
+                  <Button
+                    className="w-full"
+                    onClick={() => router.push(`/my-events/${event._id}`)}
+                  >
+                    Manage Event
+                  </Button>
+                ) : isRegistered ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-green-600 bg-green-50 p-3 rounded-lg">
                       <CheckCircle className="w-5 h-5" />
@@ -330,18 +347,24 @@ export default function EventDetailPage() {
                   <Button className="w-full" disabled>
                     Event Full
                   </Button>
-                ) : isOrganizer ? (
-                  <Button
-                    className="w-full"
-                    onClick={() => router.push(`/events/${event.slug}/manage`)}
-                  >
-                    Manage Event
-                  </Button>
                 ) : (
-                  <Button className="w-full gap-2" onClick={handleRegister}>
-                    <Ticket className="w-4 h-4" />
-                    Register for Event
-                  </Button>
+                  <div className="space-y-2">
+                    {hasCancelled && (
+                      <p className="text-sm text-muted-foreground">
+                        You cancelled your registration.
+                      </p>
+                    )}
+                    <Button
+                      className="w-full gap-2"
+                      onClick={handleRegister}
+                      // Until Clerk loads we can't tell if the visitor is
+                      // signed in, and would wrongly ask them to sign in
+                      disabled={!isClerkLoaded}
+                    >
+                      <Ticket className="w-4 h-4" />
+                      {hasCancelled ? "Register Again" : "Register for Event"}
+                    </Button>
+                  </div>
                 )}
 
                 {/* Share Button */}
