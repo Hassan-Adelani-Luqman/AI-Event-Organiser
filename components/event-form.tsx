@@ -546,7 +546,11 @@ export default function EventForm({
               {dateWarnings.map((warning) => (
                 <p key={warning.id} className="flex gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                  {warning.message}
+                  {warning.id === "holiday"
+                    ? t("dateWarnings.holiday", {
+                        holidays: warning.holidays.join(", "),
+                      })
+                    : t(`dateWarnings.${warning.id}`)}
                 </p>
               ))}
             </div>

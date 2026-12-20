@@ -34,11 +34,11 @@ describe("getEventDateWarnings", () => {
 
   test("names public holidays, including Umuganura", () => {
     const [heroes] = getEventDateWarnings(kigali(2027, 2, 1, 18), kigali(2027, 2, 1, 21));
-    expect(heroes.message).toContain("National Heroes' Day");
+    expect(heroes).toEqual({ id: "holiday", holidays: ["National Heroes' Day"] });
 
     // 6 August 2027 is the first Friday of August
     const [umuganura] = getEventDateWarnings(kigali(2027, 8, 6, 18), kigali(2027, 8, 6, 21));
-    expect(umuganura.message).toContain("Umuganura Day");
+    expect(umuganura).toEqual({ id: "holiday", holidays: ["Umuganura Day"] });
   });
 
   test("checks every day of a multi-day event", () => {

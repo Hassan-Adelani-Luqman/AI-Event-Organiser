@@ -318,7 +318,12 @@
     "needDateTimes": "Please select both date and time for start and end.",
     "endAfterStart": "End date/time must be after start date/time.",
     "saveFailed": "Couldn't save the event",
-    "aiFilled": "Event details filled! Customize as needed."
+    "aiFilled": "Event details filled! Customize as needed.",
+    "dateWarnings": {
+      "umuganda": "This overlaps Umuganda, the monthly community work on the last Saturday morning (about 8–11am). Many people won't be free.",
+      "kwibuka": "This falls in the commemoration week of the Genocide against the Tutsi (7–13 April). Celebratory and entertainment events are generally not held this week; check current official guidance.",
+      "holiday": "This is on a public holiday in Rwanda: {holidays}."
+    }
   },
   "AiCreator": {
     "open": "Generate with AI",

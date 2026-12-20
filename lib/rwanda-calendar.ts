@@ -1,10 +1,10 @@
 import { TZDate } from "@date-fns/tz";
 import { REGION } from "@/convex/lib/region";
 
-export type DateWarning = {
-  id: "umuganda" | "kwibuka" | "holiday";
-  message: string;
-};
+/** What a date runs into; the UI phrases it (see EventForm.dateWarnings). */
+export type DateWarning =
+  | { id: "umuganda" | "kwibuka" }
+  | { id: "holiday"; holidays: string[] };
 
 // Public holidays on a fixed date (month-day). Holidays that move each
 // year (Good Friday, Eid) aren't listed, so absence isn't a guarantee.
@@ -76,21 +76,13 @@ export function getEventDateWarnings(
       const from = new TZDate(day.year, day.month, day.date, 8, 0, timeZone);
       const to = new TZDate(day.year, day.month, day.date, 11, 0, timeZone);
       if (start < to.getTime() && end > from.getTime()) {
-        warnings.set("umuganda", {
-          id: "umuganda",
-          message:
-            "This overlaps Umuganda, the monthly community work on the last Saturday morning (about 8–11am). Many people won't be free.",
-        });
+        warnings.set("umuganda", { id: "umuganda" });
       }
     }
 
     const monthDay = `${pad(day.month + 1)}-${pad(day.date)}`;
     if (day.month === 3 && day.date >= 7 && day.date <= 13) {
-      warnings.set("kwibuka", {
-        id: "kwibuka",
-        message:
-          "This falls in the commemoration week of the Genocide against the Tutsi (7–13 April). Celebratory and entertainment events are generally not held this week; check current official guidance.",
-      });
+      warnings.set("kwibuka", { id: "kwibuka" });
       if (monthDay === "04-07") continue; // already covered above
     }
 
@@ -101,10 +93,7 @@ export function getEventDateWarnings(
   }
 
   if (holidays.length > 0) {
-    warnings.set("holiday", {
-      id: "holiday",
-      message: `This is on a public holiday in Rwanda: ${holidays.join(", ")}.`,
-    });
+    warnings.set("holiday", { id: "holiday", holidays });
   }
   return [...warnings.values()];
 }
