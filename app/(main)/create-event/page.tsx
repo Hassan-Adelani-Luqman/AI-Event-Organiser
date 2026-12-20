@@ -7,7 +7,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { format } from "date-fns";
-import { CalendarIcon, Loader2, Sparkles } from "lucide-react";
+import { AlertTriangle, CalendarIcon, Loader2, Sparkles } from "lucide-react";
 import { useConvexMutation } from "@/hooks/use-convex-query";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
@@ -38,6 +38,7 @@ import { CitySelect, DistrictSelect } from "@/components/city-select";
 import { getCity } from "@/convex/lib/locations";
 import { REGION } from "@/convex/lib/region";
 import { TZDate } from "@date-fns/tz";
+import { getEventDateWarnings } from "@/lib/rwanda-calendar";
 import AIEventCreator from "./_components/ai-event-creator";
 import type { GeneratedEvent } from "@/convex/lib/aiEvent";
 import { CATEGORIES } from "@/lib/data";
@@ -103,6 +104,8 @@ export default function CreateEventPage() {
   const startDate = watch("startDate");
   const endDate = watch("endDate");
   const coverImage = watch("coverImage");
+  const startTime = watch("startTime");
+  const endTime = watch("endTime");
 
 
   // Color presets - all available to everyone
@@ -129,6 +132,14 @@ export default function CreateEventPage() {
       REGION.timezone
     );
   };
+
+  // Umuganda, Kwibuka and public holidays the chosen times run into
+  const plannedStart = combineDateTime(startDate, startTime);
+  const plannedEnd = combineDateTime(endDate, endTime);
+  const dateWarnings =
+    plannedStart && plannedEnd
+      ? getEventDateWarnings(plannedStart.getTime(), plannedEnd.getTime())
+      : [];
 
   const onSubmit = async (data: EventFormValues) => {
     try {
@@ -328,6 +339,20 @@ export default function CreateEventPage() {
               )}
             </div>
           </div>
+
+          {dateWarnings.length > 0 && (
+            <div
+              role="note"
+              className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+            >
+              {dateWarnings.map((warning) => (
+                <p key={warning.id} className="flex gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                  {warning.message}
+                </p>
+              ))}
+            </div>
+          )}
 
           {/* Category */}
           <div className="space-y-2">
