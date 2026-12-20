@@ -29,6 +29,7 @@ import type * as lib_region from "../lib/region.js";
 import type * as lib_tickets from "../lib/tickets.js";
 import type * as lib_validation from "../lib/validation.js";
 import type * as registrations from "../registrations.js";
+import type * as reminders from "../reminders.js";
 import type * as search from "../search.js";
 import type * as seed from "../seed.js";
 import type * as users from "../users.js";
@@ -61,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   "lib/tickets": typeof lib_tickets;
   "lib/validation": typeof lib_validation;
   registrations: typeof registrations;
+  reminders: typeof reminders;
   search: typeof search;
   seed: typeof seed;
   users: typeof users;

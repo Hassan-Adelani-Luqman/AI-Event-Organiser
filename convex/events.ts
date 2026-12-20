@@ -3,7 +3,9 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { getCurrentUser, requireUser } from "./lib/auth";
 import { REGION } from "./lib/region";
+import { notifyAttendees } from "./lib/tickets";
 import { eventInputFields, validateEventInput } from "./lib/validation";
+import { scheduleReminder } from "./reminders";
 
 /** Store, replace or remove an event's meeting link. */
 async function saveOnlineLink(
@@ -49,6 +51,7 @@ export const createEvent = mutation({
       updatedAt: now,
     });
     await saveOnlineLink(ctx, eventId, onlineUrl);
+    await scheduleReminder(ctx, (await ctx.db.get(eventId))!);
     return eventId;
   },
 });
@@ -83,6 +86,16 @@ export const updateEvent = mutation({
     // Optional fields left blank are undefined, which patch removes.
     await ctx.db.patch(eventId, { ...input, updatedAt: Date.now() });
     await saveOnlineLink(ctx, eventId, onlineUrl);
+
+    const updated = (await ctx.db.get(eventId))!;
+    if (updated.startDate !== event.startDate) {
+      await scheduleReminder(ctx, updated);
+    }
+    // Tell attendees when the time or place changes
+    const changed = (
+      ["startDate", "endDate", "locationType", "citySlug", "district", "address", "venue"] as const
+    ).some((field) => updated[field] !== event[field]);
+    if (changed) await notifyAttendees(ctx, updated, "event-updated");
     return eventId;
   },
 });
@@ -164,6 +177,7 @@ export const cancelEvent = mutation({
       cancelledAt: Date.now(),
       updatedAt: Date.now(),
     });
+    await notifyAttendees(ctx, event, "event-cancelled");
     return { success: true };
   },
 });

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import { HOUR, makeEventInput } from "./test.fixtures";
 import { modules } from "./test.setup";
@@ -164,5 +164,57 @@ describe("claiming guest tickets", () => {
 
     expect(await t.run((ctx) => ctx.db.query("registrations").collect())).toHaveLength(1);
     expect(await grace.query(api.registrations.getMyRegistrations, {})).toHaveLength(1);
+  });
+});
+
+describe("attendee notices", () => {
+  test("cancelling an event emails confirmed attendees", async () => {
+    const { t, asOrganizer, eventId, emails } = await setup();
+    await t.mutation(api.registrations.registerAsGuest, { eventId, ...guest });
+    await asOrganizer.mutation(api.events.cancelEvent, { eventId });
+
+    const notices = (await emails()).filter((e) => e.kind === "event-cancelled");
+    expect(notices.map((e) => e.to)).toEqual(["grace@example.com"]);
+  });
+
+  test("changing the time emails attendees; changing the title doesn't", async () => {
+    const { t, asOrganizer, eventId, emails } = await setup();
+    await t.mutation(api.registrations.registerAsGuest, { eventId, ...guest });
+    const event = (await t.run((ctx) => ctx.db.get(eventId)))!;
+    const input = {
+      ...makeEventInput(Date.now()),
+      startDate: event.startDate,
+      endDate: event.endDate,
+    };
+
+    await asOrganizer.mutation(api.events.updateEvent, { eventId, ...input, title: "New title here" });
+    expect((await emails()).filter((e) => e.kind === "event-updated")).toHaveLength(0);
+
+    await asOrganizer.mutation(api.events.updateEvent, {
+      eventId,
+      ...input,
+      endDate: event.endDate + HOUR,
+    });
+    expect((await emails()).filter((e) => e.kind === "event-updated")).toHaveLength(1);
+  });
+
+  test("the reminder goes out only if the start time hasn't moved", async () => {
+    const { t, eventId, emails } = await setup();
+    await t.mutation(api.registrations.registerAsGuest, { eventId, ...guest });
+    const { startDate } = (await t.run((ctx) => ctx.db.get(eventId)))!;
+
+    await t.mutation(internal.reminders.send, { eventId, startDate: startDate - HOUR });
+    expect((await emails()).filter((e) => e.kind === "reminder")).toHaveLength(0);
+
+    await t.mutation(internal.reminders.send, { eventId, startDate });
+    expect((await emails()).filter((e) => e.kind === "reminder")).toHaveLength(1);
+  });
+
+  test("creating an event schedules its reminder a day before", async () => {
+    const { t, eventId } = await setup();
+    const { startDate } = (await t.run((ctx) => ctx.db.get(eventId)))!;
+    const jobs = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const reminder = jobs.find((job) => job.name.includes("reminders"));
+    expect(reminder?.scheduledTime).toBe(startDate - 24 * HOUR);
   });
 });
