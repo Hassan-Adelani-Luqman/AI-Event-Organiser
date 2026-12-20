@@ -15,7 +15,6 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
   timeout: 60_000,
-  // The dev server compiles each route on first visit, which can be slow.
   expect: { timeout: 15_000 },
   use: {
     baseURL,
@@ -29,10 +28,12 @@ export default defineConfig({
       dependencies: ["setup"],
     },
   ],
+  // A production build: no hot reloads or compile-on-first-visit delays,
+  // which made dev-server runs flaky.
   webServer: {
-    command: `npx next dev -p ${PORT}`,
+    command: `npx next build && npx next start -p ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 300_000,
   },
 });

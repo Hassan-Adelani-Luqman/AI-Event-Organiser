@@ -1,12 +1,12 @@
-import { clerk } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
 import { ATTENDEE_EMAIL } from "./users";
 
-// Known bug: protected queries run before the Clerk session reaches Convex,
-// throw on a null user and crash the page. Enable once queries handle it.
-test.fixme("a signed-in user can open their tickets", async ({ page }) => {
+// Protected pages used to crash when their queries ran before the Clerk
+// session reached Convex.
+test("a signed-in user can open their tickets", async ({ page }) => {
   await page.goto("/");
-  await clerk.signIn({ page, emailAddress: ATTENDEE_EMAIL });
+  await signIn(page, ATTENDEE_EMAIL);
 
   await page.goto("/my-tickets");
   await expect(page.getByRole("heading", { name: "My Tickets" })).toBeVisible();
