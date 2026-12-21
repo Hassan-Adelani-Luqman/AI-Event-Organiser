@@ -1,5 +1,6 @@
 import { internalMutation } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, TableNames } from "./_generated/dataModel";
+import schema from "./schema";
 import { REGION } from "./lib/region";
 
 type SampleEvent = Pick<
@@ -375,7 +376,8 @@ export const run = internalMutation({
 export const clear = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const tables = ["registrations", "events", "users", "rateLimits"] as const;
+    // Every table in the schema, so new tables can't be missed
+    const tables = Object.keys(schema.tables) as TableNames[];
     const deleted: Record<string, number> = {};
 
     for (const table of tables) {
